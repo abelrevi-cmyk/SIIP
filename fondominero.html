@@ -63,6 +63,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ptitle{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ptitle h1{margin:0;color:var(--titulo);font-size:22px;font-weight:600;display:flex;align-items:center;gap:10px}
 .ptitle .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.traza{font-size:12px;color:var(--muted);margin-top:6px}.traza b{color:var(--pri);font-weight:600}
 h2.sec{margin:0;font-size:15px;font-weight:600;color:var(--txt-strong)}
 .back{border:0;background:none;color:var(--pri);display:inline-flex;align-items:center;gap:4px;padding:0;font-size:12.5px}
 /* tarjetas y campos */
@@ -203,6 +204,8 @@ table.tin tbody td{padding:5px 8px;font-size:12px}
 .ftr a{color:#fff}
 [hidden]{display:none!important}
 @media (max-width:1100px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}.step{border-right:0;border-bottom:1px solid var(--line)}}
+.menu .grp-t{display:flex;align-items:center;gap:10px;color:#fff;padding:10px 6px 6px;font-size:15px;font-weight:600;line-height:1.25}
+.menu .grp-t~.lnk{padding-left:30px}
 </style>
 </head>
 <body>
@@ -286,14 +289,11 @@ const hoy=()=>new Date().toLocaleDateString('es-PE');
 
 /* ---------- roles (perfil de prueba) ---------- */
 const ROL={SOP:{n:'Analista de recepción',uo:'DGP.SOP',av:'AR',paso:0,u:'Luis Paredes'},SGD:{n:'Analista de calificación',uo:'DGP.SGD',av:'AC',paso:1,u:'Rosa Quispe'},SPP:{n:'Analista de planillas',uo:'DGP.SPP',av:'AP',paso:2,u:'Carmen Rojas'}};
-const PASOS=[{t:'Registro de solicitudes',uo:'DGP.SOP',d:'Consolida la información de las AFP y registra las solicitudes'},
-             {t:'Registro de la cuenta',uo:'DGP.SGD',d:'El SIIP registra la información de la cuenta; el analista confirma el periodo'},
-             {t:'Planilla y pago',uo:'DGP.SPP',d:'Calcula el beneficio y la provisión, emite la planilla y paga'}];
 let rol='SGD';
 
 /* ---------- datos ficticios (sin datos personales) ---------- */
-const UIT=5350;const AFPS=['Profuturo','Prima','Integra','Habitat'];
-const motivo=(t,f)=>`No se puede realizar ${t==='Primer trámite'?'el registro':'la actualización'} de la cuenta de beneficiario del fondo ${f==='PESQ'?'pesquero':'minero'}`;
+const EAFS=['Profuturo','Prima','Integra','Habitat'];
+const motivo=(t,f)=>t==='Primer trámite'?'No se puede registrar al beneficiario':'No se puede actualizar el registro del beneficiario';
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const FONDOS={FCJMMS:{n:'FCJMMS',sv:'Fondo Complementario Minero FCJMMS - SPP',c:'M3.4.1',ej:false},PESQ:{n:'FCJTP',sv:'Fondo Complementario Pesquero FCJTP - SPP',c:'M3.4.2 (otro MFD)',ej:true}};
 const PER=[];
@@ -301,67 +301,71 @@ function crear(fondo,anio,estado,bloques){
   const p={id:`${fondo}-${anio}`,fondo,anio,estado,sol:[],rec:[],conf:null};PER.push(p);
   let n=1,e=20000+(anio%10)*1000+(fondo==='PESQ'?5000:0);
   bloques.forEach(([tipo,cant,fecha,dev,recib])=>{
-    const ne=p.rec.length+1;p.rec.push({n:ne,tipo,fecha,cant,clase:'Inicial',por:'Luis Paredes · DGP.SOP',est:'Recibido',rpor:'Rosa Quispe',rf:fecha+' 09:15'});const di=new Set();while(di.size<dev)di.add(Math.floor(rnd()*cant));
+    const ne=p.rec.length+1;p.rec.push({n:ne,num:p.rec.filter(r=>r.tipo===tipo).length+1,tipo,fecha,cant,clase:'Inicial',por:'Luis Paredes · DGP.SOP',est:'Recibido',rpor:'Rosa Quispe',rf:fecha+' 09:15'});const di=new Set();while(di.size<dev)di.add(Math.floor(rnd()*cant));
     for(let i=0;i<cant;i++){
-      const prom=2500+Math.round(rnd()*900000)/100,pen=150+Math.round(rnd()*120000)/100,vinc=rnd()<0.92?'Titular':(rnd()<0.6?'Viudez':'Orfandad');
+      const vinc=tipo==='Primer trámite'&&rnd()<0.035?'Sobreviviente':'Titular';
       const d=di.has(i),r=!d&&i>=cant-recib;
       const s={id:`SOL-${anio}-${fondo==='PESQ'?'P':''}${String(n++).padStart(5,'0')}`,exp:`EXP-${anio+1}-${String(e++).padStart(6,'0')}`,doc:'DNI ****'+String(Math.floor(rnd()*9000)+1000),
-        vinc,afp:AFPS[Math.floor(rnd()*4)],tipo,frec:fecha,env:ne,res:{},est:d?'Devuelta para subsanación':r?'Recibida':'Registrada',mot:d?motivo(tipo,fondo):'',prom,pen,
-        hist:[{f:fecha,t:`Envío N.º ${ne}: registrada por la DGP.SOP con la información de la AFP y recibida por el SIIP.`}]};
-      s.res[ne]=s.est;s.ben=Math.max(0,Math.min(prom,UIT)-pen);
-      if(d)s.hist.push({f:fecha,t:`No activada: devuelta para subsanación a la DGP.SOP. Motivo: ${s.mot}.`});
-      else if(!r)s.hist.push({f:fecha,t:`Envío N.º ${ne}: `+(tipo==='Primer trámite'?'registrada; cuenta de beneficiario del fondo minero registrada.':'registrada; información actualizada de la cuenta de beneficiario del fondo minero.')});
+        vinc,afp:EAFS[Math.floor(rnd()*4)],tipo,frec:fecha,env:ne,res:{},est:d?'Devuelta para subsanación':r?'Por recibir':'Registrada',mot:d?motivo(tipo,fondo):'',
+        hist:[{f:fecha,t:`Envío N.º ${ne}: registrada por la DGP.SOP con la información de la EAF y recibida por el SIIP.`}]};
+      s.res[ne]=s.est;
+      if(d)s.hist.push({f:fecha,t:`Envío N.º ${ne}: no registrada; devuelta para subsanación a la DGP.SOP. Motivo: ${s.mot}.`});
+      else if(!r)s.hist.push({f:fecha,t:`Envío N.º ${ne}: `+(tipo==='Primer trámite'?'beneficiario registrado.':'registro del beneficiario actualizado.')});
       p.sol.push(s);
     }});
   return p;}
 function cerrarCrear(p,estado,anio){
-  if(estado==='Cerrado')p.conf={f:'04/06/'+(anio+1),u:'Analista de calificación'};
+  if(estado==='Cerrado')p.conf={f:'04/06/'+(anio+1)+' 10:20',u:'Rosa Quispe'};
   return p;
 }
-{const p=crear('FCJMMS',2025,'En atención',[]);nuevoEnvio(p,'Primer trámite','Inicial',1402,'12/11/2026');nuevoEnvio(p,'Segundo trámite','Inicial',4642,'13/11/2026');}
+{const p=crear('FCJMMS',2025,'En atención',[]);nuevoEnvio(p,'Primer trámite','Inicial',1402,'12/11/2026',null,[['Profuturo',231,4],['Prima',365,19],['Integra',643,21],['Habitat',117,2]]);nuevoEnvio(p,'Segundo trámite','Inicial',4642,'13/11/2026',null,[['Profuturo',632,0],['Prima',1304,0],['Integra',2585,0],['Habitat',121,0]]);}
 crear('PESQ',2025,'En atención',[['Primer trámite',180,'20/05/2026',2,0],['Segundo trámite',1020,'21/05/2026',6,0]]);
 cerrarCrear(crear('FCJMMS',2024,'Cerrado',[['Primer trámite',1350,'13/05/2025',0,0],['Segundo trámite',4410,'16/05/2025',0,0]]),'Cerrado',2024);
 cerrarCrear(crear('PESQ',2024,'Cerrado',[['Primer trámite',150,'21/05/2025',0,0],['Segundo trámite',980,'22/05/2025',0,0]]),'Cerrado',2024);
 PER.find(p=>p.id==='FCJMMS-2024').pl='Planilla generada';
 
-function nuevoEnvio(p,tipo,clase,n,f,lista){
-  const ne=p.rec.length+1;p.rec.push({n:ne,tipo,fecha:f,cant:n,clase,por:'Luis Paredes · DGP.SOP',est:'Por recibir'});
+function nuevoEnvio(p,tipo,clase,n,f,lista,dist){
+  const ne=p.rec.length+1;p.rec.push({n:ne,num:p.rec.filter(r=>r.tipo===tipo).length+1,tipo,fecha:f,cant:n,clase,por:'Luis Paredes · DGP.SOP',est:'Por recibir'});
   if(lista){lista.forEach(s=>{s.hist.push({f,t:`Envío N.º ${ne} (subsanación): versión corregida registrada por la DGP.SOP; pendiente de recepción por la DGP.SGD.`});s.est='Por recibir';s.mot='';s.frec=f;s.env=ne;s.res[ne]='Por recibir'});return ne}
   let k=p.sol.length+1;
-  for(let i=0;i<n;i++){const prom=2500+Math.round(rnd()*900000)/100,pen=150+Math.round(rnd()*120000)/100;
-    const s={id:`SOL-${p.anio}-${p.fondo==='PESQ'?'P':''}${String(k++).padStart(5,'0')}`,exp:`EXP-${p.anio+1}-${String(40000+k).padStart(6,'0')}`,doc:'DNI ****'+String(Math.floor(rnd()*9000)+1000),vinc:'Titular',afp:AFPS[Math.floor(rnd()*4)],tipo,frec:f,env:ne,res:{[ne]:'Por recibir'},est:'Por recibir',mot:'',prom,pen,
-      hist:[{f,t:`Envío N.º ${ne}: registrada por la DGP.SOP con la información de la AFP; pendiente de recepción por la DGP.SGD.`}]};
-    s.ben=Math.max(0,Math.min(prom,UIT)-pen);p.sol.push(s)}
+  const mix=[];if(dist)dist.forEach(([a,t,so])=>{for(let j=0;j<t;j++)mix.push([a,'Titular']);for(let j=0;j<so;j++)mix.push([a,'Sobreviviente'])});
+  while(mix.length<n)mix.push([EAFS[Math.floor(rnd()*4)],tipo==='Primer trámite'&&rnd()<0.035?'Sobreviviente':'Titular']);
+  for(let i=0;i<n;i++){
+    const s={id:`SOL-${p.anio}-${p.fondo==='PESQ'?'P':''}${String(k++).padStart(5,'0')}`,exp:`EXP-${p.anio+1}-${String(40000+k).padStart(6,'0')}`,doc:'DNI ****'+String(Math.floor(rnd()*9000)+1000),vinc:mix[i][1],afp:mix[i][0],tipo,frec:f,env:ne,res:{[ne]:'Por recibir'},est:'Por recibir',mot:'',
+      hist:[{f,t:`Envío N.º ${ne}: registrada por la DGP.SOP con la información de la EAF; pendiente de recepción por la DGP.SGD.`}]};
+    p.sol.push(s)}
   return ne;
 }
 /* estados de la solicitud y del periodo anual (propuesta: el estado del periodo se calcula con sus solicitudes) */
-const E1='En proceso de registro',E2='En proceso de subsanación',E3='Registrado';
-const PILL={'Registrada':'p-ok','Devuelta para subsanación':'p-bad','Recibida':'p-warn','Por recibir':'p-neu','Recibido':'p-ok',[E1]:'p-info',[E2]:'p-warn',[E3]:'p-ok'};
+const E1='En proceso de registro',E2='En proceso de subsanación',E3='Registro cerrado';
+const PILL={'Registrada':'p-ok','Devuelta para subsanación':'p-bad','Por recibir':'p-warn','Con observaciones':'p-bad','Atendido':'p-ok','Recibido':'p-ok',[E1]:'p-info',[E2]:'p-warn',[E3]:'p-ok'};
+const D=(p,n)=>(p.rec.find(x=>x.n===n)||{}).num;
 const pill=e=>`<span class="pill ${PILL[e]||'p-neu'}">${esc(e)}</span>`;
 function cuenta(l){const r={rec:l.length,reg:0,dev:0,recib:0};l.forEach(s=>s.est==='Registrada'?r.reg++:s.est==='Devuelta para subsanación'?r.dev++:r.recib++);r.pend=r.rec-r.reg;return r}
+function falta(p){const c=cuenta(p.sol),e=p.rec.filter(x=>x.est==='Por recibir').length,t=[];if(c.dev)t.push(`${fmt(c.dev)} ${c.dev===1?'solicitud «Devuelta para subsanación»':'solicitudes «Devuelta para subsanación»'}`);if(e)t.push(`${e} ${e===1?'envío «Por recibir»':'envíos «Por recibir»'} con ${fmt(c.recib)} ${c.recib===1?'solicitud':'solicitudes'}`);return t.length?`Faltan ${t.join(' y ')} para confirmar el registro completo.`:''}
 function estP(p){if(p.conf)return E3;const c=cuenta(p.sol);return c.dev&&!c.recib?E2:E1}
 
 /* ---------- avisos por rol ---------- */
 const AV={SOP:[{t:'8 solicitudes devueltas para subsanación',d:'FCJTP 2025 · 21/05/2026'}],
-          SGD:[{t:'Envío N.º 2 por recibir: 4 642 solicitudes · Segundo trámite',d:'FCJMMS 2025 · 13/11/2026'},{t:'Envío N.º 1 por recibir: 1 402 solicitudes · Primer trámite',d:'FCJMMS 2025 · 12/11/2026'}],
-          SPP:[{t:'Registro completo del periodo comunicado por la DGP.SGD',d:'FCJMMS 2024 · 04/06/2025'}]};
+          SGD:[{t:'Envío N.º 2 por recibir: 4 642 solicitudes · Segundo trámite · Inicial',d:'FCJMMS 2025 · 13/11/2026'},{t:'Envío N.º 1 por recibir: 1 402 solicitudes · Primer trámite · Inicial',d:'FCJMMS 2025 · 12/11/2026'}],
+          SPP:[{t:'Registro completo del periodo: 1 350 beneficiarios de primer trámite y 4 410 de segundo trámite',d:'FCJMMS 2024 · 04/06/2025'}]};
 function renderAvisos(){const a=AV[rol];$('#bellN').textContent=a.length;$('#bellN').hidden=!a.length;$('#bellPop').innerHTML=`<h4>Avisos · ${ROL[rol].uo}</h4>`+(a.map(x=>`<div class="it"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div>`).join('')||'<div class="it">Sin avisos nuevos.</div>')}
 $('#bellBtn').onclick=e=>{e.stopPropagation();$('#bellPop').hidden=!$('#bellPop').hidden};
 document.addEventListener('click',e=>{if(!e.target.closest('#bellPop'))$('#bellPop').hidden=true});
 
 /* ---------- navegación ---------- */
-let orig='bandeja',vista='bandeja',sel=null,sub='sol',bf={fondo:'',estado:''},fil={est:'',tipo:'',q:'',env:0},pag=1,ord={k:'id',d:1};const POR=10;
+let orig='bandeja',vista='bandeja',sel=null,sub='sol',bf={fondo:'FCJMMS',estado:''},fil={est:'',tipo:'',q:'',env:0},pag=1;const POR=10;
 function menu(){
   document.querySelector('.mod-n').textContent=MODN[rol];
   const act=vista==='periodo'?orig:vista==='planDet'?'plan':vista;
   const cnt={bandeja:todos().filter(x=>x.est==='Por recibir').length,periodos:PER.filter(p=>!p.conf).length};
-  $('#menu').innerHTML=MENUS[rol].map(([v,i,t])=>`<button class="lnk ${act===v?'on':''}" data-nav="${v}">${ic(i)}${t}${rol==='SGD'&&cnt[v]?`<span class="cnt" title="${v==='bandeja'?'Envíos por recibir':'Periodos en proceso'}">${cnt[v]}</span>`:''}</button>`).join('');
+  $('#menu').innerHTML=(GRUPO[rol]?`<div class="grp-t">${ic('layers')}${GRUPO[rol]}</div>`:'')+MENUS[rol].map(([v,i,t])=>`<button class="lnk ${act===v?'on':''}" data-nav="${v}">${ic(i)}${t}${rol==='SGD'&&cnt[v]?`<span class="cnt" title="${v==='bandeja'?'Envíos por recibir':'Periodos en proceso'}">${cnt[v]}</span>`:''}</button>`).join('');
   document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{vista=b.dataset.nav;sel=null;render()});
 }
 function crumb(){
   const p=sel&&PER.find(x=>x.id===sel),base=vista==='periodo'?orig:inicio(),bt=TITV[base];
   const fin=vista==='periodo'&&p?`<a data-c="1">${bt}</a>&gt;<span>${FONDOS[p.fondo].n} · periodo anual ${p.anio}</span>`:vista==='planDet'&&p?`<a data-c="1">${bt}</a>&gt;<span>${FONDOS[p.fondo].n} · periodo anual ${p.anio}</span>`:`<span>${TITV[vista]||bt}</span>`;
-  $('#crumb').innerHTML=`<a data-c="0">${ic('home')}Inicio</a>&gt;<a data-c="1">${MODN[rol]}</a>&gt;`+fin;
+  $('#crumb').innerHTML=`<a data-c="0">${ic('home')}Inicio</a>&gt;<a data-c="1">${GRUPO[rol]||MODN[rol]}</a>&gt;`+fin;
   document.querySelectorAll('[data-c]').forEach(a=>a.onclick=()=>{vista=inicio();sel=null;render()});
 }
 function render(){menu();crumb();({bandeja:vBandeja,periodos:vBandeja,periodo:vPeriodo,sopEnv:vSopEnv,sopReg:vSopReg,sopDev:vSopDev,plan:vPlan,planDet:vPlanDet}[vista]||vBandeja)();window.scrollTo({top:0})}
@@ -369,52 +373,72 @@ const opt=(v,t,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(t)}</
 
 /* ---------- bandeja: pestaña Envíos (cada envío se atiende como una solicitud) y pestaña Periodos anuales ---------- */
 let ultK=null,ultOn=false;const marca=(k,on)=>on?`selr ${ultK==='*'||ultK===k?'anim':''}`:(ultK===k||ultK==='*'?'desel':'');
-let selR=new Set(),btab='env',bpag=1,ef={sv:'',sub:'',per:'',est:''};
+let selR=new Set(),btab='env',bpag=1,ef={sv:'FCJMMS',sub:'',per:'2025',est:'',cl:''};
 const dd=s=>{const [d,m,y]=s.slice(0,10).split('/').map(Number);return new Date(y,m-1,d)};
 const HOY=new Date(2026,10,17);
 function plazo(e){const fin=e.est==='Por recibir'?HOY:dd(e.rf||e.fecha);const n=Math.max(0,Math.round((fin-dd(e.fecha))/864e5));const cl=n<=3?'p-ok':n<=10?'p-warn':'p-bad';return `<span class="pill ${cl}">${n} ${n===1?'día':'días'}</span>`}
-function estEnv(p,e){if(e.est==='Por recibir')return 'Por recibir';return p.sol.some(s=>s.env===e.n&&s.est==='Devuelta para subsanación')?'Con observaciones':'Atendido'}
-const PE={'Por recibir':'p-warn','Con observaciones':'p-bad','Atendido':'p-ok'};
+function estEnv(p,e){if(e.est==='Por recibir')return 'Por recibir';return p.sol.filter(s=>s.res[e.n]).every(s=>s.est==='Registrada')?'Atendido':'Con observaciones'}
+const porReenviar=(p,e)=>p.sol.filter(s=>s.env===e.n&&s.est==='Devuelta para subsanación');
+const PE=PILL;
 function todos(){return PER.flatMap(p=>p.rec.map(e=>({p,e,est:estEnv(p,e)})))}
 function vBandeja(){
   const env=todos(),porRec=env.filter(x=>x.est==='Por recibir').length;
-  let h=vista==='periodos'?`<div class="ptitle"><div><h1>Periodos anuales</h1><div class="sub">Avance de cada periodo anual y confirmación de su registro completo.</div></div></div>`:`<div class="ptitle"><div><h1>Bandeja de atención de solicitudes</h1><div class="sub">Envíos de solicitudes del SPP registrados por la DGP.SOP para los fondos complementarios.</div></div></div>
+  let h=vista==='periodos'?`<div class="ptitle"><div><h1>Periodos anuales</h1><div class="sub">Avance de cada periodo anual y confirmación de su registro completo.</div><div class="traza">Prototipo <b>P002</b> · HU-M3.4.1-004 Consulta del avance del periodo anual · HU-M3.4.1-005 Confirmación del registro completo del periodo anual</div></div></div>`:`<div class="ptitle"><div><h1>Atención de solicitudes SPP</h1><div class="sub">Envíos de solicitudes del SPP registrados por la DGP.SOP para los fondos complementarios.</div><div class="traza">Prototipo <b>P001</b> · HU-M3.4.1-001 Recepción de los envíos de solicitudes del SPP</div></div></div>
 `;
   h+=vista==='periodos'?vPeriodos():vEnvios(env);
   $('#view').innerHTML=h;
     document.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{ultK=c.dataset.ck;c.checked?selR.add(c.dataset.ck):selR.delete(c.dataset.ck);vBandeja();ultK=null});
   {const a=$('#ckAll');if(a)a.onchange=()=>{const ks=todos().filter(x=>x.est==='Por recibir').map(x=>x.p.id+'|'+x.e.n);ultK='*';a.checked?ks.forEach(k=>selR.add(k)):ks.forEach(k=>selR.delete(k));vBandeja();ultK=null}}
   {const b=$('#bRec');if(b)b.onclick=()=>recibirVarios([...selR].map(k=>{const [id,n]=k.split('|');return {p:PER.find(x=>x.id===id),n:+n}}),()=>{selR.clear();render()})}
-  document.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{orig=vista;sel=b.dataset.pe;vista='periodo';const pp=PER.find(x=>x.id===sel),ee=pp&&pp.rec.find(x=>x.n===+b.dataset.env);fil={est:'',tipo:ee?ee.tipo:'',q:'',env:+b.dataset.env};pag=1;render()});
+  document.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>detEnvio(PER.find(x=>x.id===b.dataset.pe),+b.dataset.env));
   document.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{orig=vista;sel=b.dataset.per;vista='periodo';fil={est:'',tipo:'',q:'',env:0};pag=1;render()});
   document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>confirmar(PER.find(x=>x.id===b.dataset.cf)));
+  {const b=$('#simSubs');if(b)b.onclick=()=>{const obs=vEnvios.ult.filter(x=>porReenviar(x.p,x.e).length);const hechos=obs.map(({p,e})=>{const l=porReenviar(p,e);const ne=nuevoEnvio(p,e.tipo,'Subsanación',l.length,hoy(),l);
+    AV.SGD.unshift({t:`Envío N.º ${D(p,ne)} por recibir: ${l.length} solicitudes subsanadas · ${e.tipo} · Subsanación`,d:`${FONDOS[p.fondo].n} ${p.anio} · ${hoy()}`});return `${e.tipo} N.º ${D(p,ne)} (${l.length})`});
+    renderAvisos();vBandeja();toast(`La DGP.SOP registró ${hechos.length===1?'el envío':'los envíos'} de subsanación ${hechos.join(' y ')}. ${hechos.length===1?'Queda':'Quedan'} «Por recibir».`)}}
   document.querySelectorAll('[data-bpg]').forEach(b=>b.onclick=()=>{bpag=+b.dataset.bpg;vBandeja()});
   const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-  on('#eB',()=>{ef={sv:$('#eS').value,sub:$('#eU').value,per:$('#eP').value,est:$('#eE').value};bpag=1;vBandeja()});
-  on('#eL',()=>{ef={sv:'',sub:'',per:'',est:''};bpag=1;vBandeja()});
+  on('#eB',()=>{ef={sv:$('#eS').value,sub:$('#eU').value,per:$('#eP').value,est:$('#eE').value,cl:$('#eC').value};bpag=1;vBandeja()});
+  on('#eL',()=>{ef={sv:'',sub:'',per:'',est:'',cl:''};bpag=1;vBandeja()});
   on('#bB',()=>{bf={fondo:$('#bF').value,estado:$('#bS').value};vBandeja()});
   on('#bL',()=>{bf={fondo:'',estado:''};vBandeja()});
 }
 function vEnvios(env){
   const anios=[...new Set(PER.map(p=>String(p.anio)))].sort().reverse();
-  const l=env.filter(x=>(!ef.sv||x.p.fondo===ef.sv)&&(!ef.sub||x.e.tipo.includes(ef.sub))&&(!ef.per||String(x.p.anio)===ef.per)&&(!ef.est||x.est===ef.est))
-    .sort((a,b)=>(a.est==='Por recibir'?0:1)-(b.est==='Por recibir'?0:1)||dd(b.e.fecha)-dd(a.e.fecha)||b.e.n-a.e.n);
-  const np=Math.max(1,Math.ceil(l.length/POR));if(bpag>np)bpag=np;const ini=(bpag-1)*POR;
+  const l=env.filter(x=>(!ef.sv||x.p.fondo===ef.sv)&&(!ef.sub||x.e.tipo.includes(ef.sub))&&(!ef.per||String(x.p.anio)===ef.per)&&(!ef.est||x.est===ef.est)&&(!ef.cl||x.e.clase===ef.cl))
+    .sort((a,b)=>b.p.anio-a.p.anio||a.p.fondo.localeCompare(b.p.fondo)||a.e.tipo.localeCompare(b.e.tipo)||a.e.num-b.e.num);
+  vEnvios.ult=l;const np=Math.max(1,Math.ceil(l.length/POR));if(bpag>np)bpag=np;const ini=(bpag-1)*POR;
   let h=`<div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b"><div class="fields">
     <div class="fld"><label for="eS">Servicio</label><select id="eS" class="sel ${ef.sv?'':'vacio'}">${opt('','Todos los servicios',ef.sv)}${Object.entries(FONDOS).map(([k,f])=>opt(k,f.sv,ef.sv)).join('')}</select></div>
     <div class="fld"><label for="eU">Subservicio</label><select id="eU" class="sel ${ef.sub?'':'vacio'}">${opt('','Todos los subservicios',ef.sub)}${opt('Primer trámite','Primer trámite',ef.sub)}${opt('Segundo trámite','Segundo trámite',ef.sub)}</select></div>
     <div class="fld"><label for="eP">Periodo anual</label><select id="eP" class="sel ${ef.per?'':'vacio'}">${opt('','Todos los periodos',ef.per)}${anios.map(a=>opt(a,a,ef.per)).join('')}</select></div>
     <div class="fld"><label for="eE">Estado del envío</label><select id="eE" class="sel ${ef.est?'':'vacio'}">${opt('','Todos los estados',ef.est)}${['Por recibir','Con observaciones','Atendido'].map(e=>opt(e,e,ef.est)).join('')}</select></div>
-    <div class="actions"><button class="btn" id="eL">Limpiar</button><button class="btn pri" id="eB">${ic('search')}Buscar</button></div></div></div></div>
-  <div class="tbl-top"><h2 class="sec">Envíos</h2><div style="display:flex;gap:12px;align-items:center"><span class="cnt">${fmt(l.length)} envíos encontrados</span>${rol==='SGD'?`<button class="btn pri" id="bRec" ${selR.size?'':'disabled'}>${ic('inbox')}Recibir${selR.size?` (${selR.size})`:''}</button>`:''}</div></div>
-  <div class="tw"><table><thead><tr>${rol==='SGD'?`<th class="c" style="width:36px"><input type="checkbox" class="ck" id="ckAll" ${l.some(x=>x.est==='Por recibir')?'':'disabled'} ${l.filter(x=>x.est==='Por recibir').length&&l.filter(x=>x.est==='Por recibir').every(x=>selR.has(x.p.id+'|'+x.e.n))?'checked':''}></th>`:''}<th class="c">N.º</th><th>Origen</th><th>Servicio</th><th>Subservicio</th><th>Periodo anual</th><th class="c">N.º de envío</th><th>Clase de envío</th><th>Fecha de envío</th><th class="c">Plazo transcurrido</th><th class="n">Solicitudes</th><th class="n">Registradas</th><th class="n">Devueltas para subsanación</th><th class="c">Estado del envío</th><th>Recibido por</th><th class="c">Acciones</th></tr></thead><tbody>`+
+    <div class="fld"><label for="eC">Clase de envío</label><select id="eC" class="sel ${ef.cl?'':'vacio'}">${opt('','Todas las clases',ef.cl)}${['Inicial','Subsanación'].map(e=>opt(e,e,ef.cl)).join('')}</select></div>
+    <div class="actions" style="grid-column:2 / -1;align-self:end;margin-top:0"><button class="btn" id="eL">Limpiar</button><button class="btn pri" id="eB">${ic('search')}Buscar</button></div></div></div></div>
+    <div class="tbl-top"><h2 class="sec">Envíos</h2><div style="display:flex;gap:12px;align-items:center">${rol==='SGD'&&l.some(x=>porReenviar(x.p,x.e).length)?`<button class="btn sim sm" id="simSubs" title="Simulación (no forma parte del SIIP): la DGP.SOP registra el envío de subsanación con las solicitudes corregidas">${ic('bolt')}Simular subsanación</button>`:''}<span class="cnt">${fmt(l.length)} envíos encontrados</span>${rol==='SGD'?`<button class="btn pri" id="bRec" ${selR.size?'':'disabled'}>${ic('inbox')}Recibir${selR.size?` (${selR.size})`:''}</button>`:''}</div></div>
+  <div class="tw"><table><thead><tr>${rol==='SGD'?`<th class="c" style="width:36px"><input type="checkbox" class="ck" id="ckAll" ${l.some(x=>x.est==='Por recibir')?'':'disabled'} ${l.filter(x=>x.est==='Por recibir').length&&l.filter(x=>x.est==='Por recibir').every(x=>selR.has(x.p.id+'|'+x.e.n))?'checked':''}></th>`:''}<th class="c">N.º</th><th>Enviado por</th><th>Servicio</th><th>Subservicio</th><th>Periodo anual</th><th class="c">N.º de envío</th><th>Clase de envío</th><th>Fecha de envío</th><th class="c">Plazo transcurrido</th><th class="n">Solicitudes</th><th class="n">Registradas</th><th class="n">Devueltas para subsanación</th><th class="c">Estado del envío</th><th>Recibido por</th><th class="c">Acciones</th></tr></thead><tbody>`+
   (l.slice(ini,ini+POR).map(({p,e,est},ix)=>{const s=p.sol.filter(x=>x.res[e.n]),r=s.filter(x=>x.res[e.n]==='Registrada').length,d=s.filter(x=>x.res[e.n]==='Devuelta para subsanación').length,f=FONDOS[p.fondo];
-    const key=p.id+'|'+e.n;return `<tr class="${marca(key,selR.has(key))}">${rol==='SGD'?`<td class="c"><input type="checkbox" class="ck" data-ck="${key}" ${est==='Por recibir'?'':'disabled'} ${selR.has(key)?'checked':''}></td>`:''}<td class="c"><b style="color:var(--pri)">${String(ini+ix+1).padStart(2,'0')}</b></td><td>DGP.SOP</td><td title="${f.sv}"><div class="fondo"><div>${f.n} - SPP<small>${f.c}</small></div></div></td><td>${e.tipo}</td><td>${p.anio}</td><td class="c"><b>${e.n}</b></td><td>${e.clase==='Subsanación'?'<span class="pill p-info">Subsanación</span>':`<span class="pill p-neu">${e.clase}</span>`}</td><td>${e.fecha}</td><td class="c">${plazo(e)}</td>
-    <td class="n">${fmt(e.cant)}</td><td class="n">${est==='Por recibir'?'—':fmt(r)}</td><td class="n">${est==='Por recibir'?'—':d?`<b style="color:var(--bad)">${fmt(d)}</b>`:0}</td><td class="c"><span class="pill ${PE[est]}">${est}</span></td><td>${e.rpor?`${e.rpor}<small style="display:block;color:var(--muted)">${e.rf}</small>`:'—'}</td>
-    <td class="c" style="white-space:nowrap"><button class="ico-act" data-pe="${p.id}" data-env="${e.n}" title="Ver solicitudes del envío">${ic('eye')}</button></td></tr>`}).join('')||`<tr><td colspan="16" class="vacio">No hay envíos con los filtros seleccionados.</td></tr>`)+`</tbody></table></div>`;
+    const key=p.id+'|'+e.n;return `<tr class="${marca(key,selR.has(key))}">${rol==='SGD'?`<td class="c"><input type="checkbox" class="ck" data-ck="${key}" ${est==='Por recibir'?'':'disabled'} ${selR.has(key)?'checked':''}></td>`:''}<td class="c"><b style="color:var(--pri)">${String(ini+ix+1).padStart(2,'0')}</b></td><td>${esc(e.por.split(' · ')[0])}<small style="display:block;color:var(--muted)">${esc(e.por.split(' · ')[1]||'')}</small></td><td title="${f.sv}"><div class="fondo"><div>${f.n} - SPP<small>${f.c}</small></div></div></td><td>${e.tipo}</td><td>${p.anio}</td><td class="c"><b>${e.num}</b></td><td>${e.clase==='Subsanación'?'<span class="pill p-info">Subsanación</span>':`<span class="pill p-neu">${e.clase}</span>`}</td><td>${e.fecha}</td><td class="c">${plazo(e)}</td>
+    <td class="n">${fmt(e.cant)}</td><td class="n">${est==='Por recibir'?'—':fmt(r)}</td><td class="n">${est==='Por recibir'?'—':d?`<b style="color:var(--bad)">${fmt(d)}</b>${(()=>{const re=s.filter(x=>x.res[e.n]==='Devuelta para subsanación'&&x.env!==e.n);if(!re.length)return '';const ns=[...new Set(re.map(x=>D(p,x.env)))];const pend=re.filter(x=>x.est!=='Registrada').length;return `<small style="display:block;color:var(--muted);font-weight:400">${fmt(re.length)} reenviadas en el envío N.º ${ns.join(', ')}${pend?' · pendientes de registro':' · registradas'}</small>`})()}`:0}</td><td class="c"><span class="pill ${PE[est]}">${est}</span></td><td>${e.rpor?`${e.rpor}<small style="display:block;color:var(--muted)">${e.rf}</small>`:'—'}</td>
+    <td class="c" style="white-space:nowrap"><button class="ico-act" data-pe="${p.id}" data-env="${e.n}" title="Ver detalle del envío">${ic('eye')}</button></td></tr>`}).join('')||`<tr><td colspan="16" class="vacio">No hay envíos con los filtros seleccionados.</td></tr>`)+`</tbody></table></div>`;
   const pg=[];for(let i=1;i<=np;i++)pg.push(i);
   h+=`<div class="pager"><span>Mostrando ${l.length?ini+1:0}-${Math.min(ini+POR,l.length)} de ${l.length} registros</span><div class="pages">${pg.map(x=>`<button class="${x===bpag?'on':''}" data-bpg="${x}">${x}</button>`).join('')}</div></div>`;
   return h;
+}
+function detEnvio(p,n){
+  const e=p.rec.find(x=>x.n===n),est=estEnv(p,e),l=p.sol.filter(x=>x.res[n]),r=l.filter(x=>x.res[n]==='Registrada').length,dv=l.filter(x=>x.res[n]==='Devuelta para subsanación'),re=dv.filter(x=>x.env!==n);
+  const orig=e.clase==='Subsanación'?[...new Set(l.map(x=>Object.keys(x.res).map(Number).filter(k=>k<n&&x.res[k]==='Devuelta para subsanación')).flat())].map(k=>D(p,k)):[];
+  const q=(a,v)=>l.filter(x=>x.afp===a&&(v==='T'?x.vinc==='Titular':x.vinc!=='Titular')).length;
+  const dr=$('#drawer');dr.innerHTML=`<div class="dh"><h3>Envío N.º ${e.num} · ${e.tipo}</h3><button class="ico-act" id="dX">${ic('x')}</button></div><div class="db">
+   <div>${pill(est)}</div>
+   <dl class="dl"><dt>Servicio · periodo anual</dt><dd>${FONDOS[p.fondo].n} - SPP · ${p.anio}</dd><dt>Subservicio</dt><dd>${e.tipo}</dd><dt>Clase de envío</dt><dd>${e.clase}${orig.length?` (corrige las devueltas del envío N.º ${orig.join(', ')})`:''}</dd>
+   <dt>Enviado por</dt><dd>${esc(e.por)} · ${e.fecha}</dd><dt>Recibido por</dt><dd>${e.rpor?`${esc(e.rpor)} · ${esc(e.rf)}`:'—'}</dd></dl>
+   <h4 class="sub-t">Resultado del registro</h4>
+   <dl class="dl"><dt>Solicitudes</dt><dd>${fmt(e.cant)}</dd><dt>Registradas</dt><dd>${est==='Por recibir'?'—':fmt(r)}</dd><dt>Devueltas para subsanación</dt><dd>${est==='Por recibir'?'—':fmt(dv.length)}</dd>${re.length?`<dt>Ya reenviadas</dt><dd>${fmt(re.length)} en el envío N.º ${[...new Set(re.map(x=>D(p,x.env)))].join(', ')}</dd>`:''}</dl>
+   <h4 class="sub-t">Solicitudes por EAF</h4>
+   <div class="tw"><table><thead><tr><th>EAF</th><th class="n">Titulares</th><th class="n">Sobrevivientes</th><th class="n">Total</th></tr></thead><tbody>${EAFS.map(a=>`<tr><td>${a}</td><td class="n">${fmt(q(a,'T'))}</td><td class="n">${fmt(q(a,'S'))}</td><td class="n">${fmt(q(a,'T')+q(a,'S'))}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${fmt(l.filter(x=>x.vinc==='Titular').length)}</td><td class="n">${fmt(l.filter(x=>x.vinc!=='Titular').length)}</td><td class="n">${fmt(l.length)}</td></tr></tbody></table></div>
+   <div class="msg info">${ic('info')}<div>Solo cantidades: el detalle de cada solicitud lo revisa la DGP.SOP.</div></div></div>`;
+  dr.hidden=false;$('#modal').innerHTML='';$('#modal').hidden=false;const c=()=>{dr.hidden=true;$('#modal').hidden=true};$('#dX').onclick=c;$('#modal').onclick=c;
 }
 function vPeriodos(){
   const l=PER.filter(p=>(!bf.fondo||p.fondo===bf.fondo)&&(!bf.estado||estP(p)===bf.estado)).sort((a,b)=>b.anio-a.anio||a.fondo.localeCompare(b.fondo));
@@ -426,22 +450,22 @@ function vPeriodos(){
   <div class="tw"><table><thead><tr><th>Servicio</th><th>Periodo anual</th><th class="c">N.º de envíos</th><th class="c">Envíos por recibir</th><th class="n">Solicitudes</th><th class="n">Registradas</th><th class="n">Devueltas para subsanación</th><th class="c">Estado del periodo</th><th>Conformidad</th><th class="c">Acciones</th></tr></thead><tbody>`+
   (l.map(p=>{const c=cuenta(p.sol),f=FONDOS[p.fondo],pr=p.rec.filter(e=>e.est==='Por recibir').length;
     return `<tr><td><div class="fondo"><div>${f.sv}<small>${f.c}</small></div></div></td><td>${p.anio}</td><td class="c">${p.rec.length}</td><td class="c">${pr?`<b style="color:var(--warn)">${pr}</b>`:0}</td>
-    <td class="n">${fmt(c.rec)}</td><td class="n">${fmt(c.reg)}</td><td class="n">${c.dev?`<b style="color:var(--bad)">${fmt(c.dev)}</b>`:0}</td><td class="c">${pill(estP(p))}</td><td>${p.conf?esc(p.conf.f):'—'}</td>
-    <td class="c" style="white-space:nowrap">${rol==='SGD'&&!p.conf?`<button class="btn pri sm" data-cf="${p.id}" ${c.pend?'disabled title="Quedan envíos por recibir o solicitudes devueltas para subsanación"':''}>${ic('check')}Confirmar</button> `:''}<button class="ico-act" data-per="${p.id}" title="Ver solicitudes del periodo">${ic('eye')}</button></td></tr>`}).join('')||`<tr><td colspan="10" class="vacio">No hay periodos con los filtros seleccionados.</td></tr>`)+`</tbody></table></div>`;
+    <td class="n">${fmt(c.rec)}</td><td class="n">${fmt(c.reg)}</td><td class="n">${c.dev?`<b style="color:var(--bad)">${fmt(c.dev)}</b>`:0}</td><td class="c">${pill(estP(p))}</td><td>${p.conf?`${esc(p.conf.u)}<small style="display:block;color:var(--muted)">${esc(p.conf.f)}</small>`:'—'}</td>
+    <td class="c" style="white-space:nowrap">${rol==='SGD'&&!p.conf?`<button class="btn pri sm" data-cf="${p.id}" ${c.pend?`disabled title="${esc(falta(p))}"`:''}>${ic('check')}Confirmar</button> `:''}<button class="ico-act" data-per="${p.id}" title="Ver avance del periodo">${ic('eye')}</button></td></tr>`}).join('')||`<tr><td colspan="10" class="vacio">No hay periodos con los filtros seleccionados.</td></tr>`)+`</tbody></table></div>`;
 }
 
 /* ---------- periodo anual: listado de solicitudes primero ---------- */
 function vPeriodo(){
   const p=PER.find(x=>x.id===sel),c=cuenta(p.sol),f=FONDOS[p.fondo],e=estP(p);
   let acc='';
-  if(rol==='SGD'&&!p.conf)acc=`<div style="display:grid;justify-items:end;gap:3px"><button class="btn pri" id="btnConf" ${c.pend?'disabled':''}>${ic('check')}Confirmar registro completo</button>${c.pend?`<span class="why">Se habilita cuando no queden solicitudes devueltas para subsanación${c.recib?' ni envíos por recibir':''}.</span>`:''}</div>`;
+  if(rol==='SGD'&&!p.conf)acc=`<div style="display:grid;justify-items:end;gap:3px"><button class="btn pri" id="btnConf" ${c.pend?'disabled':''}>${ic('check')}Confirmar registro completo</button>${c.pend?`<span class="why">${esc(falta(p))}</span>`:''}</div>`;
   if(rol==='SOP')acc=`<span class="ref">Referencial · S7</span>`;
   if(rol==='SPP')acc=`<span class="ref">Referencial · M6</span>`;
   let h=`<div class="ptitle"><div><button class="back" id="volver">${ic('left')}${TITV[orig]}</button>
     <h1>${f.n} · periodo anual ${p.anio} ${pill(e)}${f.ej?'<span class="ref">M3.4.2 · otro MFD</span>':''}</h1>
-    <div class="sub">${f.sv} · ${f.c} · atención ${p.anio+1} · ${p.conf?`Conformidad: ${esc(p.conf.f)} · ${esc(p.conf.u)}`:'Sin conformidad registrada'}</div></div>${acc}</div>`;
+    <div class="sub">${f.sv} · ${f.c} · atención ${p.anio+1} · ${p.conf?`Conformidad: ${esc(p.conf.u)} · ${esc(p.conf.f)}`:'Sin conformidad registrada'}</div>${rol==='SGD'?'<div class="traza">Prototipo <b>P002</b> · HU-M3.4.1-004 Consulta del avance del periodo anual · HU-M3.4.1-005 Confirmación del registro completo del periodo anual</div>':''}</div>${acc}</div>`;
   const pr=p.rec.filter(e=>e.est==='Por recibir');
-  if(pr.length&&!p.conf)h+=`<div class="msg ${rol==='SGD'?'warn':'info'}">${ic('inbox')}<div style="flex:1"><b>${pr.length===1?'Hay 1 envío por recibir':`Hay ${pr.length} envíos por recibir`}</b>${pr.map(e=>`Envío N.º ${e.n} · Subservicio: ${e.tipo} · ${e.clase} · ${fmt(e.cant)} solicitudes · registrado por ${e.por} el ${e.fecha}`).join('<br>')}<br><span style="font-size:11.5px">Al recibirlo, el SIIP registra quién y cuándo lo recibió y registra la información de la cuenta de beneficiario del fondo minero de sus solicitudes.</span></div>${rol==='SGD'?pr.map(e=>`<button class="btn pri sm" data-rcb="${e.n}">${ic('inbox')}Recibir envío N.º ${e.n}</button>`).join(''):''}</div>`;
+  if(pr.length&&!p.conf)h+=`<div class="msg ${rol==='SGD'?'warn':'info'}">${ic('inbox')}<div style="flex:1"><b>${pr.length===1?'Hay 1 envío por recibir':`Hay ${pr.length} envíos por recibir`}</b>${pr.map(e=>`Envío N.º ${e.num} · Subservicio: ${e.tipo} · ${e.clase} · ${fmt(e.cant)} solicitudes · registrado por ${e.por} el ${e.fecha}`).join('<br>')}<br><span style="font-size:11.5px">Al recibirlo, el SIIP registra quién y cuándo lo recibió y registra a los beneficiarios de sus solicitudes.</span></div>${rol==='SGD'?pr.map(e=>`<button class="btn pri sm" data-rcb="${e.n}">${ic('inbox')}Recibir envío N.º ${e.num} · ${e.tipo}</button>`).join(''):''}</div>`;
   h+=vAvance(p,c);
   if(rol==='SGD'&&!p.conf&&c.dev)h+=`<div class="demo"><b>Simulación (no forma parte del SIIP)</b><div style="display:flex;gap:8px;flex-wrap:wrap">${c.dev?`<button class="btn sim" id="simSub">${ic('bolt')}Simular reenvío de subsanadas por la DGP.SOP</button>`:''}</div></div>`;
   $('#view').innerHTML=h;bindP(p);
@@ -449,54 +473,18 @@ function vPeriodo(){
 function vAvance(p,c){
   const fila=(t,l)=>{const x=cuenta(l);return `<tr><td>${t}</td><td class="n">${fmt(x.rec)}</td><td class="n">${fmt(x.reg)}</td><td class="n" style="color:${x.dev?'var(--bad)':'inherit'}">${fmt(x.dev)}</td><td class="n">${fmt(x.recib)}</td></tr>`};
   const pt=p.sol.filter(s=>s.tipo==='Primer trámite'),st=p.sol.filter(s=>s.tipo==='Segundo trámite');
-  let h=`<div class="kpis"><div class="kpi"><span>Solicitudes del periodo</span><strong>${fmt(c.rec)}</strong><small>primer y segundo trámite</small></div><div class="kpi k-ok"><span>Registradas</span><strong>${fmt(c.reg)}</strong><small>cuentas registradas o actualizadas</small></div><div class="kpi k-bad"><span>Devueltas para subsanación</span><strong>${fmt(c.dev)}</strong><small>comunicadas a la DGP.SOP</small></div><div class="kpi k-warn"><span>Por recibir</span><strong>${fmt(c.recib)}</strong><small>en envíos sin recibir</small></div></div>
+  let h=`<div class="kpis"><div class="kpi"><span>Solicitudes del periodo</span><strong>${fmt(c.rec)}</strong><small>primer y segundo trámite</small></div><div class="kpi k-ok"><span>Registradas</span><strong>${fmt(c.reg)}</strong><small>beneficiarios registrados</small></div><div class="kpi k-bad"><span>Devueltas para subsanación</span><strong>${fmt(c.dev)}</strong><small>comunicadas a la DGP.SOP</small></div><div class="kpi k-warn"><span>Por recibir</span><strong>${fmt(c.recib)}</strong><small>en envíos sin recibir</small></div></div>
   <div class="card"><div class="card-h">${ic('cal')}Avance por subservicio</div><div class="tw" style="border:0;border-radius:0"><table><thead><tr><th>Subservicio</th><th class="n">Solicitudes</th><th class="n">Registradas</th><th class="n">Devueltas para subsanación</th><th class="n">Por recibir</th></tr></thead><tbody>
-    ${fila('Primer trámite · registro de la cuenta',pt)}${fila('Segundo trámite · actualización de la cuenta',st)}<tr class="tot"><td>Total</td><td class="n">${fmt(c.rec)}</td><td class="n">${fmt(c.reg)}</td><td class="n">${fmt(c.dev)}</td><td class="n">${fmt(c.recib)}</td></tr></tbody></table></div></div>
-  <div class="card"><div class="card-h">${ic('inbox')}Avance por envío</div><div class="tw" style="border:0;border-radius:0"><table><thead><tr><th class="c">N.º de envío</th><th>Subservicio</th><th>Clase de envío</th><th>Fecha de envío</th><th class="n">Solicitudes</th><th class="n">Registradas</th><th class="n">Devueltas para subsanación</th><th class="c">Estado del envío</th><th>Recibido por</th></tr></thead><tbody>
-    ${p.rec.slice().sort((a,b)=>a.n-b.n).map(e=>{const l=p.sol.filter(x=>x.res[e.n]),r=l.filter(x=>x.res[e.n]==='Registrada').length,d=l.filter(x=>x.res[e.n]==='Devuelta para subsanación').length,est=estEnv(p,e);
-      return `<tr class="${fil.env===e.n?'selr':''}"><td class="c"><b>${e.n}</b></td><td>${e.tipo}</td><td>${e.clase==='Subsanación'?'<span class="pill p-info">Subsanación</span>':`<span class="pill p-neu">${e.clase}</span>`}</td><td>${e.fecha}</td><td class="n">${fmt(e.cant)}</td><td class="n">${est==='Por recibir'?'—':fmt(r)}</td><td class="n" style="color:${d?'var(--bad)':'inherit'}">${est==='Por recibir'?'—':fmt(d)}</td><td class="c">${pill(est)}</td><td>${e.rpor?`${esc(e.rpor)}<small style="display:block;color:var(--muted)">${esc(e.rf)}</small>`:'—'}</td></tr>`}).join('')||`<tr><td colspan="9" class="vacio">No hay solicitudes registradas para este periodo.</td></tr>`}</tbody></table></div></div>
-  <div class="msg info">${ic('info')}<div>El analista de calificación ve solo cantidades. El detalle de cada solicitud lo revisa la DGP.SOP, que la recibe de la AFP.</div></div>`;
+    ${fila('Primer trámite · registro del beneficiario',pt)}${fila('Segundo trámite · actualización del registro',st)}<tr class="tot"><td>Total</td><td class="n">${fmt(c.rec)}</td><td class="n">${fmt(c.reg)}</td><td class="n">${fmt(c.dev)}</td><td class="n">${fmt(c.recib)}</td></tr></tbody></table></div></div>
+  <div class="card"><div class="card-h">${ic('inbox')}Avance por envío</div><div class="tw" style="border:0;border-radius:0"><table><thead><tr><th class="c">N.º de envío</th><th>Subservicio</th><th>Clase de envío</th><th>Fecha de envío</th><th class="n">Solicitudes</th><th class="n">Registradas</th><th class="n">Devueltas para subsanación</th><th class="c">Estado del envío</th><th>Enviado por</th><th>Recibido por</th></tr></thead><tbody>
+    ${p.rec.slice().sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.num-b.num).map(e=>{const l=p.sol.filter(x=>x.res[e.n]),r=l.filter(x=>x.res[e.n]==='Registrada').length,d=l.filter(x=>x.res[e.n]==='Devuelta para subsanación').length,est=estEnv(p,e);
+      return `<tr class="${fil.env===e.n?'selr':''}"><td class="c"><b>${e.num}</b></td><td>${e.tipo}</td><td>${e.clase==='Subsanación'?'<span class="pill p-info">Subsanación</span>':`<span class="pill p-neu">${e.clase}</span>`}</td><td>${e.fecha}</td><td class="n">${fmt(e.cant)}</td><td class="n">${est==='Por recibir'?'—':fmt(r)}</td><td class="n" style="color:${d?'var(--bad)':'inherit'}">${est==='Por recibir'?'—':fmt(d)}</td><td class="c">${pill(est)}</td><td>${esc(e.por.split(' · ')[0])}<small style="display:block;color:var(--muted)">${esc(e.por.split(' · ')[1]||'')}</small></td><td>${e.rpor?`${esc(e.rpor)}<small style="display:block;color:var(--muted)">${esc(e.rf)}</small>`:'—'}</td></tr>`}).join('')||`<tr><td colspan="10" class="vacio">No hay solicitudes registradas para este periodo.</td></tr>`}</tbody></table></div></div>
+  <div class="card"><div class="card-h">${ic('doc')}Solicitudes por EAF</div><div class="tw" style="border:0;border-radius:0"><table><thead><tr><th rowspan="2">EAF</th><th class="c" colspan="3">Primer trámite</th><th class="c" colspan="3">Segundo trámite</th><th class="n" rowspan="2">Total</th></tr><tr><th class="n">Titulares</th><th class="n">Sobrevivientes</th><th class="n">Total</th><th class="n">Titulares</th><th class="n">Sobrevivientes</th><th class="n">Total</th></tr></thead><tbody>
+    ${(()=>{const q=(a,t,v)=>p.sol.filter(x=>(!a||x.afp===a)&&x.tipo===t&&(!v||(v==='T'?x.vinc==='Titular':x.vinc!=='Titular'))).length;
+      const row=(a,lab,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${lab}</td><td class="n">${fmt(q(a,'Primer trámite','T'))}</td><td class="n">${fmt(q(a,'Primer trámite','S'))}</td><td class="n">${fmt(q(a,'Primer trámite'))}</td><td class="n">${fmt(q(a,'Segundo trámite','T'))}</td><td class="n">${fmt(q(a,'Segundo trámite','S'))}</td><td class="n">${fmt(q(a,'Segundo trámite'))}</td><td class="n"><b>${fmt(q(a,'Primer trámite')+q(a,'Segundo trámite'))}</b></td></tr>`;
+      return EAFS.map(a=>row(a,a)).join('')+row('','Total','tot')})()}</tbody></table></div></div>
+  <div class="msg info">${ic('info')}<div>El analista de calificación ve solo cantidades; el detalle de cada solicitud lo revisa la DGP.SOP. Cada sobreviviente (cónyuge u orfandad) es una solicitud y el causante no se cuenta, así las cantidades cuadran con el resumen de carga de la DGP.SOP.</div></div>`;
   return h;
-}
-function filtradas(p){const q=fil.q.trim().toUpperCase();
-  return p.sol.filter(s=>(!fil.env||s.res[fil.env])&&(!fil.est||s.est===fil.est)&&(!fil.tipo||s.tipo===fil.tipo)&&(!q||s.id.includes(q)||s.exp.includes(q))&&(!fil.doc||s.doc.includes(fil.doc)))
-    .sort((a,b)=>(a[ord.k]>b[ord.k]?1:a[ord.k]<b[ord.k]?-1:0)*ord.d)}
-function vSol(p){
-  const base=p.sol.filter(s=>(!fil.tipo||s.tipo===fil.tipo)&&(!fil.env||s.res[fil.env])),cb=cuenta(base);
-  const l=filtradas(p),tot=l.length,np=Math.max(1,Math.ceil(tot/POR));if(pag>np)pag=np;const ini=(pag-1)*POR;
-  const tipos=[['','Todos',p.sol.length],['Primer trámite','Primer trámite',p.sol.filter(s=>s.tipo==='Primer trámite').length],['Segundo trámite','Segundo trámite',p.sol.filter(s=>s.tipo==='Segundo trámite').length]];
-  const chips=[['','Todas',cb.rec,''],['Registrada','Registradas',cb.reg,'c-ok'],['Devuelta para subsanación','Devueltas para subsanación',cb.dev,'c-bad']].concat(cb.recib?[['Por recibir','Por recibir',cb.recib,'c-warn']]:[]);
-  let h=`<div class="card"><div class="tabs" style="padding:0 14px">${tipos.map(([k,t,n])=>`<button class="${fil.tipo===k?'on':''}" data-tipo="${k}">${t}<span class="cnt">${fmt(n)}</span></button>`).join('')}</div>
-   <div class="card-b" style="display:grid;gap:10px">
-    <div class="tbl-top"><div class="chips">${fil.env?`<button class="chip on" data-envx="1">Envío N.º ${fil.env} ${ic('x','width:12px;height:12px')}</button>`:''}${chips.map(([k,t,n,cl])=>`<button class="chip ${cl} ${fil.est===k?'on':''}" data-est="${k}">${t}<b>${fmt(n)}</b></button>`).join('')}</div>
-      <div style="display:flex;gap:8px;align-items:center"><input id="fQ" class="inp" style="width:240px" placeholder="N.º de solicitud o expediente" value="${esc(fil.q)}"></div></div>
-    <fieldset class="fs"><legend>Datos del pensionista</legend><div class="fields" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-      <div class="fld"><label>Nombres</label><input class="inp" id="fN"></div><div class="fld"><label>Apellido paterno</label><input class="inp" id="fAP"></div><div class="fld"><label>Apellido materno</label><input class="inp" id="fAM"></div>
-      <div class="fld"><label>Documento</label><div style="display:flex;gap:6px"><select class="sel" style="width:80px"><option>DNI</option><option>CE</option></select><input class="inp" id="fD" placeholder="Ejem.: 7795" value="${esc(fil.doc||'')}"></div></div></div></fieldset>
-    <div class="actions" style="margin-top:-4px"><button class="btn" id="fL">Limpiar</button><button class="btn pri" id="fB">${ic('search')}Buscar</button></div>
-    <div class="tw"><table><thead><tr>${sortTh('N.º de solicitud','id')}${sortTh('N.º de expediente','exp')}<th>Documento</th>${sortTh('Vínculo','vinc')}${sortTh('AFP','afp')}${sortTh('Subservicio','tipo')}${sortTh('N.º de envío','env','c')}${sortTh('Fecha de recepción','frec')}${sortTh('Estado','est','c')}<th>Motivo de devolución</th><th class="n">Beneficio mensual (S/)</th><th class="c">Acciones</th></tr></thead><tbody>`+
-    (l.slice(ini,ini+POR).map(s=>`<tr><td>${s.id}</td><td>${s.exp}</td><td>${s.doc}</td><td>${s.vinc}</td><td>${s.afp}</td><td>${s.tipo}</td><td class="c">${s.env}</td><td>${s.frec}</td><td class="c">${pill(s.est)}</td><td class="wrap">${esc(s.mot||'—')}</td><td class="n">${s.est==='Registrada'?money(s.ben):'—'}</td><td class="c" style="white-space:nowrap"><button class="ico-act" data-ver="${s.id}" title="Ver detalle e historial">${ic('eye')}</button><button class="ico-act" data-exp="${s.id}" title="Ver expediente">${ic('doc')}</button></td></tr>`).join('')||`<tr><td colspan="12" class="vacio">No hay solicitudes con los filtros seleccionados.</td></tr>`)+`</tbody></table></div>`;
-  const pg=[];for(let i=1;i<=np;i++)if(i===1||i===np||Math.abs(i-pag)<=1)pg.push(i);else if(pg[pg.length-1]!=='…')pg.push('…');
-  h+=`<div class="pager" style="padding-top:0"><span>Mostrando ${tot?fmt(ini+1):0}-${fmt(Math.min(ini+POR,tot))} de ${fmt(tot)} registros</span><div class="pages"><button data-pg="${pag-1}" ${pag===1?'disabled':''}>${ic('left')}</button>${pg.map(x=>x==='…'?'<button disabled>…</button>':`<button class="${x===pag?'on':''}" data-pg="${x}">${x}</button>`).join('')}<button data-pg="${pag+1}" ${pag===np?'disabled':''}>${ic('left','transform:rotate(180deg)')}</button></div></div></div></div>`;
-  return h;
-}
-function verExp(p,id){
-  const s=p.sol.find(x=>x.id===id),d=$('#drawer');
-  d.innerHTML=`<div class="dh"><h3>Expediente ${s.exp}</h3><button class="ico-act" id="dX">${ic('x')}</button></div><div class="db"><span class="ref" style="justify-self:start">Referencial · consulta del expediente</span>
-    <dl class="dl"><dt>N.º de expediente</dt><dd>${s.exp}</dd><dt>Origen del expediente</dt><dd>SIIP</dd><dt>Ubicación del expediente</dt><dd>Digital (SIIP)</dd><dt>Documento del titular</dt><dd>${s.doc}</dd><dt>Servicio</dt><dd>${FONDOS[p.fondo].sv}</dd>
-    <dt>Solicitudes del expediente</dt><dd>${p.sol.filter(x=>x.exp===s.exp).map(x=>x.id).join(', ')}</dd></dl></div>`;
-  d.hidden=false;$('#modal').innerHTML='';$('#modal').hidden=false;
-  const cerrar=()=>{d.hidden=true;$('#modal').hidden=true};$('#dX').onclick=cerrar;$('#modal').onclick=cerrar;
-}
-function abrir(p,id){
-  const s=p.sol.find(x=>x.id===id),d=$('#drawer');
-  d.innerHTML=`<div class="dh"><h3>Solicitud ${s.id}</h3><button class="ico-act" id="dX">${ic('x')}</button></div><div class="db"><div>${pill(s.est)}</div>
-    <dl class="dl"><dt>Fondo · periodo anual</dt><dd>${FONDOS[p.fondo].n} · ${p.anio}</dd><dt>N.º de expediente</dt><dd>${s.exp}</dd><dt>Documento</dt><dd>${s.doc}</dd><dt>Vínculo</dt><dd>${s.vinc}</dd><dt>AFP</dt><dd>${s.afp}</dd>
-    <dt>Servicio</dt><dd>${FONDOS[p.fondo].sv}</dd><dt>Subservicio</dt><dd>${s.tipo}</dd><dt>Último envío</dt><dd>N.º ${s.env} · ${s.frec}</dd><dt>Pensión</dt><dd>S/ ${money(s.pen)}</dd><dt>Promedio de remuneraciones</dt><dd>S/ ${money(s.prom)}</dd><dt>UIT aplicable</dt><dd>S/ ${money(UIT)}</dd>
-    <dt>Beneficio mensual</dt><dd>${s.est==='Registrada'?'<b>S/ '+money(s.ben)+'</b>':'—'}</dd><dt>Motivo de devolución</dt><dd>${esc(s.mot||'—')}</dd></dl>
-    <h4 class="sub-t">Historial de la solicitud</h4><div class="tl">${s.hist.map(x=>`<div class="it"><small>${esc(x.f)}</small>${esc(x.t)}</div>`).join('')}</div></div>`;
-  d.hidden=false;$('#modal').innerHTML='';$('#modal').hidden=false;
-  const cerrar=()=>{d.hidden=true;$('#modal').hidden=true};$('#dX').onclick=cerrar;$('#modal').onclick=cerrar;
 }
 function pregunta(icono,titulo,texto,onSi){
   const m=$('#modal');
@@ -506,17 +494,17 @@ function pregunta(icono,titulo,texto,onSi){
 }
 function procesar(p,n,ahora){
   const e=p.rec.find(x=>x.n===n);e.est='Recibido';e.rpor=ROL.SGD.u;e.rf=ahora;let r=0,d=0;
-  const nd=e.clase==='Subsanación'?0:Math.max(1,Math.round(e.cant*0.008));
+  const nd=(e.clase==='Subsanación'||(p.fondo==='FCJMMS'&&p.anio===2025&&e.tipo==='Segundo trámite'))?0:Math.max(1,Math.round(e.cant*0.008));
   p.sol.filter(s=>s.res[n]==='Por recibir').forEach((s,i)=>{s.hist.push({f:hoy(),t:`Envío N.º ${n}: recibido por ${e.rpor} el ${ahora}.`});
     if(i%Math.floor(e.cant/Math.max(nd,1))===0&&d<nd){s.mot=motivo(s.tipo,p.fondo);s.est='Devuelta para subsanación';s.hist.push({f:hoy(),t:`Envío N.º ${n}: no registrada; devuelta para subsanación a la DGP.SOP. Motivo: ${s.mot}.`});d++}
-    else{s.est='Registrada';s.hist.push({f:hoy(),t:`Envío N.º ${n}: `+(s.tipo==='Primer trámite'&&e.clase!=='Subsanación'?'registrada; cuenta de beneficiario del fondo minero registrada.':'registrada; información actualizada de la cuenta de beneficiario del fondo minero.')});r++}
+    else{s.est='Registrada';s.hist.push({f:hoy(),t:`Envío N.º ${n}: `+(s.tipo==='Primer trámite'&&e.clase!=='Subsanación'?'beneficiario registrado.':'registro del beneficiario actualizado.')});r++}
     s.res[n]=s.est});
-  if(d)AV.SOP.unshift({t:`${d} solicitud devuelta para subsanación`,d:`${FONDOS[p.fondo].n} ${p.anio} · envío N.º ${n}`});
+  if(d)AV.SOP.unshift({t:`${d} ${d===1?'solicitud devuelta':'solicitudes devueltas'} para subsanación`,d:`${FONDOS[p.fondo].n} ${p.anio} · envío N.º ${D(p,n)} · ${p.rec.find(x=>x.n===n).tipo}`});
   return {r,d};
 }
 function recibirVarios(lista,after){
   const k=lista.length;
-  pregunta('inbox',k===1?'¿Desea recibir el envío seleccionado?':`¿Desea recibir los ${k} envíos seleccionados?`,'Se registrará que usted los recibió y el SIIP registrará la información de la cuenta de beneficiario del fondo minero de sus solicitudes.',()=>{
+  pregunta('inbox',k===1?'¿Desea recibir el envío seleccionado?':`¿Desea recibir los ${k} envíos seleccionados?`,'Se registrará que usted los recibió y el SIIP registrará a los beneficiarios de sus solicitudes.',()=>{
     const ahora=new Date().toLocaleString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
     const res=lista.map(({p,n})=>({p,e:p.rec.find(x=>x.n===n),...procesar(p,n,ahora)}));renderAvisos();after();resultado(res,ahora)});
 }
@@ -525,44 +513,24 @@ function resultado(res,ahora){
   m.innerHTML=`<div class="modal" style="width:min(760px,94vw)"><div class="mh"><h3>Resultado del registro</h3><button class="ico-act" id="mX">${ic('x')}</button></div>
     <div class="mb"><p style="margin:0">Recibido por <b>${esc(ROL.SGD.u)}</b> el ${esc(ahora)}</p>
     <div class="tw"><table><thead><tr><th>Servicio</th><th>Periodo anual</th><th class="c">N.º de envío</th><th>Subservicio</th><th class="n">Solicitudes</th><th class="n">Registradas</th><th class="n">Devueltas para subsanación</th></tr></thead><tbody>
-    ${res.map(x=>`<tr><td>${FONDOS[x.p.fondo].n} - SPP</td><td>${x.p.anio}</td><td class="c"><b>${x.e.n}</b></td><td>${x.e.tipo}</td><td class="n">${fmt(x.r+x.d)}</td><td class="n" style="color:var(--ok);font-weight:600">${fmt(x.r)}</td><td class="n" style="color:${x.d?'var(--bad)':'inherit'};font-weight:600">${fmt(x.d)}</td></tr>`).join('')}
+    ${res.map(x=>`<tr><td>${FONDOS[x.p.fondo].n} - SPP</td><td>${x.p.anio}</td><td class="c"><b>${x.e.num}</b></td><td>${x.e.tipo}</td><td class="n">${fmt(x.r+x.d)}</td><td class="n" style="color:var(--ok);font-weight:600">${fmt(x.r)}</td><td class="n" style="color:${x.d?'var(--bad)':'inherit'};font-weight:600">${fmt(x.d)}</td></tr>`).join('')}
     ${res.length>1?`<tr class="tot"><td colspan="4">Total</td><td class="n">${fmt(R+D)}</td><td class="n">${fmt(R)}</td><td class="n">${fmt(D)}</td></tr>`:''}</tbody></table></div>
-    ${D?`<div class="msg warn">${ic('alert')}<div>Las ${fmt(D)} solicitudes devueltas se comunicaron a la DGP.SOP para su subsanación con la AFP.</div></div>`:''}</div>
+    ${D?`<div class="msg warn">${ic('alert')}<div>Las ${fmt(D)} solicitudes devueltas se comunicaron a la DGP.SOP para su subsanación con la EAF.</div></div>`:''}</div>
     <div class="mf"><button class="btn pri" id="mOk">Aceptar</button></div></div>`;
   m.hidden=false;m.onclick=x=>{if(x.target===m)m.hidden=true};$('#mX').onclick=$('#mOk').onclick=()=>m.hidden=true;
 }
 function recibir(p,n,after){recibirVarios([{p,n}],after)}
 function confirmar(p){
   const c=cuenta(p.sol);
-  pregunta('check',`¿Desea confirmar el registro completo del periodo ${p.anio}?`,`${FONDOS[p.fondo].sv}: ${fmt(c.reg)} solicitudes registradas (${fmt(p.sol.filter(s=>s.tipo==='Primer trámite').length)} cuentas registradas y ${fmt(p.sol.filter(s=>s.tipo==='Segundo trámite').length)} actualizadas). El periodo quedará «${E3}» y se comunicará a la DGP.SPP para el proceso de gestión de planillas.`,()=>{
-    p.conf={f:hoy(),u:'Analista de calificación'};AV.SPP.unshift({t:'Registro completo del periodo comunicado por la DGP.SGD',d:`${FONDOS[p.fondo].n} ${p.anio} · ${hoy()}`});render();toast(`${FONDOS[p.fondo].n} ${p.anio} «${E3}». Registro completo comunicado a la DGP.SPP.`)});
-}
-function modalReg(p){
-  const m=$('#modal');
-  m.innerHTML=`<div class="modal"><div class="mh"><h3>Registrar solicitudes de la AFP · ${FONDOS[p.fondo].n} ${p.anio}</h3><button class="ico-act" id="mX">${ic('x')}</button></div>
-    <div class="mb"><div class="msg info">${ic('info')}<div>Referencial (proceso S7): la DGP.SOP registra las solicitudes con el consolidado de la información de las AFP; pasan a la DGP.SGD para el registro de la información de la cuenta.</div></div>
-    <div class="fld"><label>Subservicio</label><select class="sel" id="rT">${["Primer trámite","Segundo trámite"].filter(x=>!p.rec.some(e=>e.tipo===x&&e.clase==="Inicial")).map(x=>`<option>${x}</option>`).join("")}</select></div>
-    <div class="fld"><label>Consolidado de la información de las AFP</label><input class="inp" placeholder="Seleccione el consolidado" readonly></div></div>
-    <div class="mf"><button class="btn" id="mC">Cancelar</button><button class="btn pri" id="mOk">${ic('upload')}Registrar</button></div></div>`;
-  m.hidden=false;m.onclick=e=>{if(e.target===m)m.hidden=true};$('#mX').onclick=$('#mC').onclick=()=>m.hidden=true;
-  $('#mOk').onclick=()=>{const tp=$('#rT').value,n=120,f=hoy();m.hidden=true;const cl='Inicial';const ne=nuevoEnvio(p,tp,cl,n,f);
-    AV.SGD.unshift({t:`Envío N.º ${ne} por recibir: ${n} solicitudes · ${tp}`,d:`${FONDOS[p.fondo].n} ${p.anio} · ${f}`});renderAvisos();vPeriodo();toast(`Envío N.º ${ne} registrado (${n} solicitudes). Queda por recibir en la DGP.SGD.`)};
+  pregunta('check',`¿Desea confirmar el registro completo del periodo ${p.anio}?`,`${FONDOS[p.fondo].sv}: ${fmt(c.reg)} solicitudes registradas (${fmt(p.sol.filter(s=>s.tipo==='Primer trámite').length)} beneficiarios de primer trámite y ${fmt(p.sol.filter(s=>s.tipo==='Segundo trámite').length)} de segundo trámite). El periodo quedará «${E3}» y se comunicará a la DGP.SPP para el proceso de gestión de planillas.`,()=>{
+    p.conf={f:new Date().toLocaleString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),u:ROL.SGD.u};AV.SPP.unshift({t:`Registro completo del periodo: ${fmt(p.sol.filter(s=>s.tipo==='Primer trámite').length)} beneficiarios de primer trámite y ${fmt(p.sol.filter(s=>s.tipo==='Segundo trámite').length)} de segundo trámite`,d:`${FONDOS[p.fondo].n} ${p.anio} · ${hoy()}`});render();toast(`${FONDOS[p.fondo].n} ${p.anio} «${E3}». Registro completo comunicado a la DGP.SPP.`)});
 }
 function bindP(p){
   const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#volver',()=>{vista=orig;sel=null;render()});
-  document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{fil.tipo=b.dataset.tipo;fil.est='';if(fil.env&&fil.tipo){const ee=p.rec.find(x=>x.n===fil.env);if(ee&&ee.tipo!==fil.tipo)fil.env=0}pag=1;vPeriodo()});
-  document.querySelectorAll('[data-est]').forEach(b=>b.onclick=()=>{fil.est=b.dataset.est;pag=1;vPeriodo()});
-  document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>abrir(p,b.dataset.ver));
-  document.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{pag=+b.dataset.pg;vPeriodo()});
-  document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const k=b.dataset.sort;ord={k,d:ord.k===k?-ord.d:1};vPeriodo()});
-  on('#fB',()=>{fil.q=$('#fQ').value;fil.doc=$('#fD').value.trim();pag=1;vPeriodo()});
-  on('#fL',()=>{fil={est:'',tipo:'',q:'',env:0,doc:''};pag=1;vPeriodo()});
-  document.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>verExp(p,b.dataset.exp));
-  on('[data-envx]',()=>{fil.env=0;pag=1;vPeriodo()});
-  on('#btnConf',()=>confirmar(p));on('#rReg',()=>modalReg(p));
+  on('#btnConf',()=>confirmar(p));
   on('#simSub',()=>{const l=p.sol.filter(s=>s.est==='Devuelta para subsanación');const nums=['Primer trámite','Segundo trámite'].map(t=>{const x=l.filter(s=>s.tipo===t);if(!x.length)return 0;const ne=nuevoEnvio(p,t,'Subsanación',x.length,hoy(),x);
-    AV.SGD.unshift({t:`Envío N.º ${ne} por recibir: ${x.length} solicitudes subsanadas · ${t}`,d:`${FONDOS[p.fondo].n} ${p.anio} · ${hoy()}`});return ne}).filter(Boolean);renderAvisos();vPeriodo();toast(`La DGP.SOP registró ${nums.length===1?'el envío':'los envíos'} N.º ${nums.join(', ')} de subsanación. Quedan por recibir en la DGP.SGD.`)});
+    AV.SGD.unshift({t:`Envío N.º ${D(p,ne)} por recibir: ${x.length} solicitudes subsanadas · ${t} · Subsanación`,d:`${FONDOS[p.fondo].n} ${p.anio} · ${hoy()}`});return ne}).filter(Boolean);renderAvisos();vPeriodo();toast(`La DGP.SOP registró ${nums.length===1?'el envío':'los envíos'} N.º ${nums.join(', ')} de subsanación. Quedan por recibir en la DGP.SGD.`)});
   document.querySelectorAll('[data-rcb]').forEach(b=>b.onclick=()=>recibir(p,+b.dataset.rcb,vPeriodo));
 }
 /* ==========================================================================================
@@ -574,11 +542,12 @@ function bindP(p){
 const REFTXT={SOP:'Referencial · fuera del alcance del M3.4.1. Lo define el MFD del proceso S7 - Asesoría a las personas. Se muestra solo para ver cómo llegan los envíos a la DGP.SGD.',
               SPP:'Referencial · fuera del alcance del M3.4.1. Lo define el MFD del proceso M6 - Gestión de planillas. Se muestra solo para ver cómo planillas toma la información registrada cuando la DGP.SGD confirma el periodo.'};
 const refMsg=()=>`<div class="msg info">${ic('info')}<div>${REFTXT[rol]}</div></div>`;
-const MODN={SGD:'Atención de solicitudes',SOP:'Registro de solicitudes SPP',SPP:'Gestión de planillas'};
-const MENUS={SGD:[['bandeja','inbox','Ver bandeja'],['periodos','cal','Periodos anuales']],
+const MODN={SGD:'Reconocimiento de derechos',SOP:'Registro de solicitudes SPP',SPP:'Gestión de planillas'};
+const GRUPO={SGD:'Fondos complementarios (FCJMMS y FCJTP)'};
+const MENUS={SGD:[['bandeja','inbox','Atención de solicitudes SPP'],['periodos','cal','Periodos anuales']],
              SOP:[['sopEnv','inbox','Envíos registrados'],['sopReg','upload','Registrar envío'],['sopDev','alert','Solicitudes devueltas']],
              SPP:[['plan','pay','Periodos con registro completo']]};
-const TITV={bandeja:'Bandeja de atención de solicitudes',periodos:'Periodos anuales',sopEnv:'Envíos registrados',sopReg:'Registrar envío',sopDev:'Solicitudes devueltas',plan:'Periodos con registro completo'};
+const TITV={bandeja:'Atención de solicitudes SPP',periodos:'Periodos anuales',sopEnv:'Envíos registrados',sopReg:'Registrar envío',sopDev:'Solicitudes devueltas',plan:'Periodos con registro completo'};
 const inicio=()=>MENUS[rol][0][0];
 
 /* ---------- DGP.SOP · envíos registrados ---------- */
@@ -587,13 +556,13 @@ function vSopEnv(){
   $('#view').innerHTML=`<div class="ptitle"><div><h1>Envíos registrados</h1><div class="sub">Envíos de solicitudes del SPP que la DGP.SOP registró para la DGP.SGD.</div></div><button class="btn pri" id="goReg">${ic('upload')}Registrar envío</button></div>${refMsg()}`+vEnvios(env);
   $('#goReg').onclick=()=>{vista='sopReg';render()};
   const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-  on('#eB',()=>{ef={sv:$('#eS').value,sub:$('#eU').value,per:$('#eP').value,est:$('#eE').value};bpag=1;vSopEnv()});
-  on('#eL',()=>{ef={sv:'',sub:'',per:'',est:''};bpag=1;vSopEnv()});
+  on('#eB',()=>{ef={sv:$('#eS').value,sub:$('#eU').value,per:$('#eP').value,est:$('#eE').value,cl:$('#eC').value};bpag=1;vSopEnv()});
+  on('#eL',()=>{ef={sv:'',sub:'',per:'',est:'',cl:''};bpag=1;vSopEnv()});
   document.querySelectorAll('[data-bpg]').forEach(b=>b.onclick=()=>{bpag=+b.dataset.bpg;vSopEnv()});
   document.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{orig=vista;sel=b.dataset.pe;vista='periodo';const pp=PER.find(x=>x.id===sel),ee=pp&&pp.rec.find(x=>x.n===+b.dataset.env);fil={est:'',tipo:ee?ee.tipo:'',q:'',env:+b.dataset.env};pag=1;render()});
 }
 
-/* ---------- DGP.SOP · registrar envío inicial (carga del consolidado de las AFP) ---------- */
+/* ---------- DGP.SOP · registrar envío inicial (carga del consolidado de las EAF) ---------- */
 let rg={sv:'FCJMMS',per:'',sub:'',carta:'',arch:'',val:null};
 function vSopReg(){
   const nuevo=Math.max(...PER.filter(x=>x.fondo===rg.sv).map(x=>x.anio))+1;
@@ -602,14 +571,14 @@ function vSopReg(){
   const p=PER.find(x=>x.fondo===rg.sv&&String(x.anio)===rg.per&&!x.conf);
   const libres=['Primer trámite','Segundo trámite'].filter(x=>!p||!p.rec.some(e=>e.tipo===x&&e.clase==='Inicial'));
   if(!libres.includes(rg.sub))rg.sub=libres[0]||'';
-  let h=`<div class="ptitle"><div><button class="back" id="volver">${ic('left')}Envíos registrados</button><h1>Registrar envío</h1><div class="sub">Envío inicial de un subservicio con el consolidado de la información de las AFP.</div></div></div>${refMsg()}
+  let h=`<div class="ptitle"><div><button class="back" id="volver">${ic('left')}Envíos registrados</button><h1>Registrar envío</h1><div class="sub">Envío inicial de un subservicio con el consolidado de la información de las EAF.</div></div></div>${refMsg()}
   <div class="card"><div class="card-h">${ic('doc')}Datos del envío</div><div class="card-b" style="display:grid;gap:12px"><div class="fields" style="grid-template-columns:repeat(4,minmax(0,1fr))">
     <div class="fld"><label for="gS">Servicio</label><select id="gS" class="sel">${Object.entries(FONDOS).map(([k,f])=>opt(k,f.sv,rg.sv)).join('')}</select></div>
     <div class="fld"><label for="gP">Periodo anual</label><select id="gP" class="sel">${abiertos.map(([v,t])=>opt(v,t,rg.per)).join('')}</select></div>
     <div class="fld"><label for="gU">Subservicio</label><select id="gU" class="sel" ${libres.length?'':'disabled'}>${libres.map(x=>opt(x,x,rg.sub)).join('')||'<option>Sin subservicios disponibles</option>'}</select></div>
     <div class="fld"><label>Clase de envío</label><input class="inp" value="Inicial" readonly></div>
-    <div class="fld" style="grid-column:span 2"><label for="gC">Documento de la AFP (Mesa de Partes)</label><input id="gC" class="inp" placeholder="Ejem.: Carta N.º 0123-2026" value="${esc(rg.carta)}"></div>
-    <div class="fld" style="grid-column:span 2"><label>Consolidado de la información de las AFP</label><div style="display:flex;gap:6px"><input class="inp" readonly placeholder="Seleccione el archivo" value="${esc(rg.arch)}"><button class="btn" id="gA" ${libres.length?'':'disabled'}>${ic('upload')}Seleccionar</button></div></div>
+    <div class="fld" style="grid-column:span 2"><label for="gC">Documento de la EAF (Mesa de Partes)</label><input id="gC" class="inp" placeholder="Ejem.: Carta N.º 0123-2026" value="${esc(rg.carta)}"></div>
+    <div class="fld" style="grid-column:span 2"><label>Consolidado de la información de las EAF</label><div style="display:flex;gap:6px"><input class="inp" readonly placeholder="Seleccione el archivo" value="${esc(rg.arch)}"><button class="btn" id="gA" ${libres.length?'':'disabled'}>${ic('upload')}Seleccionar</button></div></div>
   </div>
   ${libres.length?'':`<div class="msg warn">${ic('alert')}<div><b>El periodo ya tiene el envío inicial de sus dos subservicios.</b>Las solicitudes corregidas se registran desde «Solicitudes devueltas» como envío de subsanación.</div></div>`}`;
   if(rg.val){const v=rg.val;h+=`<div><h2 class="sec" style="margin-bottom:8px">Resultado de la verificación del consolidado</h2><div class="kpis">
@@ -626,10 +595,10 @@ function vSopReg(){
   $('#gC').oninput=e=>rg.carta=e.target.value;
   $('#gL').onclick=()=>{rg={sv:rg.sv,per:'',sub:'',carta:'',arch:'',val:null};vSopReg()};
   if(libres.length)$('#gA').onclick=()=>{const base=rg.sub==='Primer trámite'?1380:4700,f=Math.max(1,Math.round(base*0.006)),m=Math.max(1,Math.round(base*0.002));
-    rg.arch=`consolidado_AFP_${rg.sv}_${rg.per}_${rg.sub==='Primer trámite'?'primer':'segundo'}_tramite.xlsx`;rg.val={leidos:base+f+m,formato:f,mandato:m,ok:base};vSopReg()};
+    rg.arch=`consolidado_EAF_${rg.sv}_${rg.per}_${rg.sub==='Primer trámite'?'primer':'segundo'}_tramite.xlsx`;rg.val={leidos:base+f+m,formato:f,mandato:m,ok:base};vSopReg()};
   const r=$('#gR');if(r)r.onclick=()=>pregunta('upload','¿Desea registrar el envío?',`${FONDOS[rg.sv].sv} · periodo ${rg.per} · ${rg.sub} · Inicial · ${fmt(rg.val.ok)} solicitudes. El envío quedará «Por recibir» en la DGP.SGD.`,()=>{
-    const pp=p||crear(rg.sv,+rg.per,'En atención',[]);const ne=nuevoEnvio(pp,rg.sub,'Inicial',rg.val.ok,hoy());AV.SGD.unshift({t:`Envío N.º ${ne} por recibir: ${fmt(rg.val.ok)} solicitudes · ${rg.sub}`,d:`${FONDOS[pp.fondo].n} ${pp.anio} · ${hoy()}`});renderAvisos();
-    toast(`Envío N.º ${ne} registrado: ${fmt(rg.val.ok)} solicitudes por recibir en la DGP.SGD.`);rg={sv:rg.sv,per:'',sub:'',carta:'',arch:'',val:null};vista='sopEnv';render()});
+    const pp=p||crear(rg.sv,+rg.per,'En atención',[]);const ne=nuevoEnvio(pp,rg.sub,'Inicial',rg.val.ok,hoy());AV.SGD.unshift({t:`Envío N.º ${D(pp,ne)} por recibir: ${fmt(rg.val.ok)} solicitudes · ${rg.sub} · Inicial`,d:`${FONDOS[pp.fondo].n} ${pp.anio} · ${hoy()}`});renderAvisos();
+    toast(`Envío N.º ${D(pp,ne)} registrado: ${fmt(rg.val.ok)} solicitudes por recibir en la DGP.SGD.`);rg={sv:rg.sv,per:'',sub:'',carta:'',arch:'',val:null};vista='sopEnv';render()});
 }
 
 /* ---------- DGP.SOP · solicitudes devueltas y envío de subsanación ---------- */
@@ -640,13 +609,13 @@ function vSopDev(){
   const l=all.filter(x=>(!df.sv||x.p.fondo===df.sv)&&(!df.per||String(x.p.anio)===df.per));
   const np=Math.max(1,Math.ceil(l.length/POR));if(dpag>np)dpag=np;const ini=(dpag-1)*POR;
   [...selD].forEach(k=>{if(!all.some(x=>x.s.id===k))selD.delete(k)});
-  let h=`<div class="ptitle"><div><h1>Solicitudes devueltas</h1><div class="sub">Solicitudes cuya información no se pudo registrar en la cuenta de beneficiario del fondo minero. La DGP.SOP pide la corrección a la AFP y las vuelve a enviar.</div></div></div>${refMsg()}
+  let h=`<div class="ptitle"><div><h1>Solicitudes devueltas</h1><div class="sub">Solicitudes cuyo beneficiario no se pudo registrar. La DGP.SOP pide la corrección a la EAF y las vuelve a enviar.</div></div></div>${refMsg()}
   <div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b"><div class="fields">
     <div class="fld"><label for="dS">Servicio</label><select id="dS" class="sel ${df.sv?'':'vacio'}">${opt('','Todos los servicios',df.sv)}${Object.entries(FONDOS).map(([k,f])=>opt(k,f.sv,df.sv)).join('')}</select></div>
     <div class="fld"><label for="dP">Periodo anual</label><select id="dP" class="sel ${df.per?'':'vacio'}">${opt('','Todos los periodos',df.per)}${anios.map(a=>opt(a,a,df.per)).join('')}</select></div>
     <div class="fld"></div><div class="fld"></div><div class="actions"><button class="btn" id="dL">Limpiar</button><button class="btn pri" id="dB">${ic('search')}Buscar</button></div></div></div></div>
   <div class="tbl-top"><h2 class="sec">Solicitudes devueltas para subsanación</h2><div style="display:flex;gap:12px;align-items:center"><span class="cnt">${fmt(l.length)} solicitudes</span><button class="btn pri" id="dE" ${selD.size?'':'disabled'}>${ic('upload')}Registrar envío de subsanación${selD.size?` (${selD.size})`:''}</button></div></div>
-  <div class="tw"><table><thead><tr><th class="c" style="width:36px"><input type="checkbox" class="ck" id="dAll" ${l.length&&l.every(x=>selD.has(x.s.id))?'checked':''} ${l.length?'':'disabled'}></th><th>N.º de solicitud</th><th>Documento</th><th>AFP</th><th>Servicio</th><th>Subservicio</th><th>Periodo anual</th><th class="c">N.º de envío</th><th>Motivo de devolución</th></tr></thead><tbody>`+
+  <div class="tw"><table><thead><tr><th class="c" style="width:36px"><input type="checkbox" class="ck" id="dAll" ${l.length&&l.every(x=>selD.has(x.s.id))?'checked':''} ${l.length?'':'disabled'}></th><th>N.º de solicitud</th><th>Documento</th><th>EAF</th><th>Servicio</th><th>Subservicio</th><th>Periodo anual</th><th class="c">N.º de envío</th><th>Motivo de devolución</th></tr></thead><tbody>`+
   (l.slice(ini,ini+POR).map(({p,s})=>`<tr class="${marca(s.id,selD.has(s.id))}"><td class="c"><input type="checkbox" class="ck" data-dk="${s.id}" ${selD.has(s.id)?'checked':''}></td><td>${s.id}</td><td>${s.doc}</td><td>${s.afp}</td><td>${FONDOS[p.fondo].n} - SPP</td><td>${s.tipo}</td><td>${p.anio}</td><td class="c">${s.env}</td><td class="wrap">${esc(s.mot)}</td></tr>`).join('')||`<tr><td colspan="9" class="vacio">No hay solicitudes devueltas para subsanación.</td></tr>`)+`</tbody></table></div>`;
   const pg=[];for(let i=1;i<=np;i++)pg.push(i);
   h+=`<div class="pager"><span>Mostrando ${l.length?ini+1:0}-${Math.min(ini+POR,l.length)} de ${l.length} registros</span><div class="pages">${pg.map(x=>`<button class="${x===dpag?'on':''}" data-dpg="${x}">${x}</button>`).join('')}</div></div>
@@ -659,7 +628,7 @@ function vSopDev(){
   {const a=$('#dAll');if(a)a.onchange=()=>{ultK='*';l.forEach(x=>a.checked?selD.add(x.s.id):selD.delete(x.s.id));vSopDev();ultK=null}}
   const e=$('#dE');if(e)e.onclick=()=>{const sel=all.filter(x=>selD.has(x.s.id)),g={};sel.forEach(x=>{const k=x.p.id+'|'+x.s.tipo;(g[k]=g[k]||{p:x.p,tipo:x.s.tipo,l:[]}).l.push(x.s)});const gs=Object.values(g);
     pregunta('upload',gs.length===1?'¿Desea registrar el envío de subsanación?':`¿Desea registrar ${gs.length} envíos de subsanación?`,gs.map(x=>`${FONDOS[x.p.fondo].n} ${x.p.anio} · ${x.tipo}: ${x.l.length} solicitudes`).join('<br>')+'<br>Quedarán «Por recibir» en la DGP.SGD.',()=>{
-      const nums=gs.map(x=>{const ne=nuevoEnvio(x.p,x.tipo,'Subsanación',x.l.length,hoy(),x.l);AV.SGD.unshift({t:`Envío N.º ${ne} por recibir: ${x.l.length} solicitudes subsanadas · ${x.tipo}`,d:`${FONDOS[x.p.fondo].n} ${x.p.anio} · ${hoy()}`});return ne});
+      const nums=gs.map(x=>{const ne=nuevoEnvio(x.p,x.tipo,'Subsanación',x.l.length,hoy(),x.l);AV.SGD.unshift({t:`Envío N.º ${D(x.p,ne)} por recibir: ${x.l.length} solicitudes subsanadas · ${x.tipo} · Subsanación`,d:`${FONDOS[x.p.fondo].n} ${x.p.anio} · ${hoy()}`});return D(x.p,ne)});
       selD.clear();renderAvisos();vSopDev();toast(`${nums.length===1?'Envío':'Envíos'} N.º ${nums.join(', ')} de subsanación registrado${nums.length===1?'':'s'}. Quedan por recibir en la DGP.SGD.`)})};
 }
 
@@ -668,23 +637,23 @@ const EPL=['Por procesar','Provisión calculada','Planilla generada'],PPL={'Por 
 function benef(p){return p.sol.filter(s=>s.est==='Registrada')}
 function vPlan(){
   const l=PER.filter(p=>p.conf).sort((a,b)=>b.anio-a.anio||a.fondo.localeCompare(b.fondo)),pend=PER.filter(p=>!p.conf);
-  $('#view').innerHTML=`<div class="ptitle"><div><h1>Periodos con registro completo</h1><div class="sub">Periodos anuales cuyo registro completo comunicó la DGP.SGD. Planillas toma la información registrada en las cuentas de beneficiario del fondo minero.</div></div></div>${refMsg()}
+  $('#view').innerHTML=`<div class="ptitle"><div><h1>Periodos con registro completo</h1><div class="sub">Periodos anuales cuyo registro completo comunicó la DGP.SGD. Planillas toma la información de los beneficiarios registrados.</div></div></div>${refMsg()}
   ${pend.length?`<div class="msg warn">${ic('alert')}<div><b>${pend.length===1?'1 periodo aún en registro en la DGP.SGD':`${pend.length} periodos aún en registro en la DGP.SGD`}</b>${pend.map(p=>`${FONDOS[p.fondo].n} ${p.anio} · ${estP(p)}`).join('<br>')}</div></div>`:''}
-  <div class="tbl-top"><h2 class="sec">Periodos anuales registrados</h2><span class="cnt">${l.length} periodos</span></div>
-  <div class="tw"><table><thead><tr><th>Servicio</th><th>Periodo anual</th><th>Fecha de comunicación</th><th class="n">Cuentas registradas (primer trámite)</th><th class="n">Cuentas actualizadas (segundo trámite)</th><th class="n">Total de cuentas</th><th class="c">Estado en planillas</th><th class="c">Acciones</th></tr></thead><tbody>`+
+  <div class="tbl-top"><h2 class="sec">Periodos anuales con registro cerrado</h2><span class="cnt">${l.length} periodos</span></div>
+  <div class="tw"><table><thead><tr><th>Servicio</th><th>Periodo anual</th><th>Fecha de comunicación</th><th class="n">Beneficiarios de primer trámite</th><th class="n">Beneficiarios de segundo trámite</th><th class="n">Total de beneficiarios</th><th class="c">Estado en planillas</th><th class="c">Acciones</th></tr></thead><tbody>`+
   (l.map(p=>{const b=benef(p);p.pl=p.pl||'Por procesar';return `<tr><td><div class="fondo"><div>${FONDOS[p.fondo].sv}<small>${FONDOS[p.fondo].c}</small></div></div></td><td>${p.anio}</td><td>${esc(p.conf.f)}</td><td class="n">${fmt(b.filter(s=>s.tipo==='Primer trámite').length)}</td><td class="n">${fmt(b.filter(s=>s.tipo==='Segundo trámite').length)}</td><td class="n"><b>${fmt(b.length)}</b></td><td class="c"><span class="pill ${PPL[p.pl]}">${p.pl}</span></td><td class="c"><button class="ico-act" data-pl="${p.id}" title="Ver el periodo">${ic('eye')}</button></td></tr>`}).join('')||`<tr><td colspan="8" class="vacio">Aún no hay periodos con registro completo.</td></tr>`)+`</tbody></table></div>`;
   document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{sel=b.dataset.pl;vista='planDet';pag=1;render()});
 }
 function vPlanDet(){
   const p=PER.find(x=>x.id===sel),b=benef(p),i=EPL.indexOf(p.pl),n1=b.filter(s=>s.tipo==='Primer trámite').length;
-  const porAfp=AFPS.map(a=>{const x=b.filter(s=>s.afp===a);return [a,x.filter(s=>s.tipo==='Primer trámite').length,x.filter(s=>s.tipo==='Segundo trámite').length]});
-  const pasos=[['Tomar la información registrada','De las cuentas de beneficiario del fondo minero del periodo'],['Calcular el beneficio y la provisión','Con la información de cada cuenta'],['Aplicar el factor de reparto y generar la planilla','Con los recursos disponibles del fondo']];
+  const porAfp=EAFS.map(a=>{const x=b.filter(s=>s.afp===a);return [a,x.filter(s=>s.tipo==='Primer trámite').length,x.filter(s=>s.tipo==='Segundo trámite').length]});
+  const pasos=[['Tomar la información registrada','De los beneficiarios registrados del periodo'],['Calcular el beneficio y la provisión','Con la información de cada beneficiario'],['Aplicar el factor de reparto y generar la planilla','Con los recursos disponibles del fondo']];
   const sig=i===0?['Calcular beneficio y provisión','Provisión calculada']:i===1?['Generar planilla','Planilla generada']:null;
   $('#view').innerHTML=`<div class="ptitle"><div><button class="back" id="volver">${ic('left')}Periodos con registro completo</button><h1>${FONDOS[p.fondo].n} · periodo anual ${p.anio} <span class="pill ${PPL[p.pl]}">${p.pl}</span></h1><div class="sub">${FONDOS[p.fondo].sv} · registro completo comunicado el ${esc(p.conf.f)} por la DGP.SGD</div></div>
     ${sig?`<button class="btn pri" id="plSig">${ic('pay')}${sig[0]}</button>`:''}</div>${refMsg()}
   <div class="steps">${pasos.map(([t,d],k)=>`<div class="step ${k<=i?'done':k===i+1?'cur':''}"><span class="num">${k+1}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>
-  <div class="kpis"><div class="kpi"><span>Cuentas del periodo</span><strong>${fmt(b.length)}</strong><small>registradas o actualizadas</small></div><div class="kpi"><span>Cuentas registradas</span><strong>${fmt(n1)}</strong><small>primer trámite</small></div><div class="kpi"><span>Cuentas actualizadas</span><strong>${fmt(b.length-n1)}</strong><small>segundo trámite</small></div><div class="kpi"><span>Estado en planillas</span><strong style="font-size:18px">${p.pl}</strong><small>referencial</small></div></div>
-  <div class="card"><div class="card-h">${ic('pay')}Cuentas por AFP</div><div class="tw" style="border:0;border-radius:0"><table><thead><tr><th>AFP</th><th class="n">Cuentas registradas</th><th class="n">Cuentas actualizadas</th><th class="n">Total</th></tr></thead><tbody>${porAfp.map(([a,x,y])=>`<tr><td>${a}</td><td class="n">${fmt(x)}</td><td class="n">${fmt(y)}</td><td class="n">${fmt(x+y)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${fmt(n1)}</td><td class="n">${fmt(b.length-n1)}</td><td class="n">${fmt(b.length)}</td></tr></tbody></table></div></div>`;
+  <div class="kpis"><div class="kpi"><span>Beneficiarios del periodo</span><strong>${fmt(b.length)}</strong><small>registrados en el periodo</small></div><div class="kpi"><span>Primer trámite</span><strong>${fmt(n1)}</strong><small>primer trámite</small></div><div class="kpi"><span>Segundo trámite</span><strong>${fmt(b.length-n1)}</strong><small>segundo trámite</small></div><div class="kpi"><span>Estado en planillas</span><strong style="font-size:18px">${p.pl}</strong><small>referencial</small></div></div>
+  <div class="card"><div class="card-h">${ic('pay')}Beneficiarios por EAF</div><div class="tw" style="border:0;border-radius:0"><table><thead><tr><th>EAF</th><th class="n">Primer trámite</th><th class="n">Segundo trámite</th><th class="n">Total</th></tr></thead><tbody>${porAfp.map(([a,x,y])=>`<tr><td>${a}</td><td class="n">${fmt(x)}</td><td class="n">${fmt(y)}</td><td class="n">${fmt(x+y)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${fmt(n1)}</td><td class="n">${fmt(b.length-n1)}</td><td class="n">${fmt(b.length)}</td></tr></tbody></table></div></div>`;
   $('#volver').onclick=()=>{vista='plan';sel=null;render()};
   const s=$('#plSig');if(s)s.onclick=()=>pregunta('pay',`¿Desea ${sig[0].toLowerCase()} del periodo ${p.anio}?`,'Acción referencial del proceso M6 - Gestión de planillas.',()=>{p.pl=sig[1];vPlanDet();toast(`${FONDOS[p.fondo].n} ${p.anio}: ${sig[1].toLowerCase()} (referencial).`)});
 }
