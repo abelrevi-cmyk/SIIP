@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIIP · Prototipo M2.1.2.3 Registro y control de ingresos indebidos al SNP</title>
+<style>
+/* =====================================================================
+   ESTÁNDAR DE PROTOTIPOS SIIP v1.0 (línea gráfica del Figma «ONP Prototipos»)
+   Fuente única: NUCLEO-MFD\MFD-PROTOTIPOS-ESTANDAR.md · No cambiar tokens aquí.
+   ===================================================================== */
+:root{
+  /* Marca */
+  --pri:#1247A9; --pri-hover:#0E3A8C; --pri-soft:#E7EDF6; --pri-line:#B6C6E4;
+  --titulo:#0D3278; --verde-marca:#97D700;
+  /* Barra lateral */
+  --side-1:#081E47; --side-2:#0A3D74; --side-txt:#FFFFFF; --side-line:rgba(255,255,255,.55);
+  /* Superficies y bordes */
+  --bg:#FFFFFF; --bg-page:#F7F9FC; --bg-soft:#F3F8FB; --line:#D4D4D4; --line-2:#DFDFDF; --input-line:#B8B8B8;
+  /* Texto */
+  --txt:#212121; --txt-strong:#000000; --label:#1F1F1F; --muted:#585858; --placeholder:#717171; --inactivo:#94A1B4; --deshab:#9E9E9E;
+  /* Estados (píldoras) */
+  --ok:#22A558; --ok-bg:#E6F7EE; --warn:#AE7008; --warn-bg:#FCE1B3; --bad:#E63939; --bad-bg:#FDEAEA;
+  --info:#1247A9; --info-bg:#E7EDF6; --neutro:#585858; --neutro-bg:#EEEEEE;
+  /* Solo prototipo */
+  --sim:#6A4BB8; --sim-bg:#F3EFFC; --alt:#AE7008;
+  --font:Roboto,"Segoe UI",Arial,sans-serif;
+  --r-input:6.5px; --r-card:13px; --r-pill:799px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);font-size:12px;color:var(--txt);background:var(--bg);line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+/* ---------- Encabezado ---------- */
+.hdr{height:70.5px;border-top:2.5px solid var(--pri);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22.5px;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line-2)}
+.brand{display:flex;align-items:center;gap:14.5px}
+.brand .onp{display:flex;align-items:center;gap:6.5px;color:var(--pri);font-weight:800;font-size:22.5px;letter-spacing:.5px}
+.brand .sep{width:2px;height:38.5px;background:var(--pri)}
+.brand .siip{color:var(--pri);font-weight:800;font-size:30.5px;letter-spacing:.5px}
+.brand .siip-t{color:var(--pri);font-size:11px;font-weight:600;line-height:1.25}
+.hdr-r{display:flex;align-items:center;gap:16px}
+.icon-btn{border:0;background:none;color:var(--pri);position:relative;padding:3px;display:grid;place-items:center}
+.icon-btn svg.i{width:21px;height:21px}
+.badge{position:absolute;top:-2px;right:-4px;background:var(--bad);color:#fff;font-size:9px;font-weight:700;min-width:14.5px;height:14.5px;border-radius:7px;display:grid;place-items:center;padding:0 3px}
+.tag-proto{font-size:9.5px;font-weight:700;color:var(--warn);background:var(--warn-bg);border-radius:var(--r-pill);padding:4px 9.5px;white-space:nowrap}
+.user{display:flex;align-items:center;gap:8px;border:2px solid var(--pri);border-radius:var(--r-pill);padding:4px 13px 4px 5px;background:#fff;position:relative}
+.user .av{width:30.5px;height:30.5px;border-radius:50%;background:var(--pri-line);color:var(--pri);font-weight:700;display:grid;place-items:center;font-size:12px}
+.user b{display:block;color:var(--pri);font-size:13px;line-height:1.1}
+.user small{color:var(--muted);font-size:9.5px}
+.user select{position:absolute;inset:0;opacity:0;cursor:pointer}
+.pop{position:absolute;right:0;top:calc(100% + 6.5px);width:288px;background:#fff;border:1px solid var(--line);border-radius:9.5px;box-shadow:0 9.5px 25.5px rgba(8,30,71,.18);padding:6.5px 0;z-index:30}
+.pop h4{margin:3px 13px 6.5px;font-size:11px;color:var(--titulo)}
+.pop .it{padding:8px 13px;border-top:1px solid var(--line-2);font-size:10.5px}
+.pop .it small{display:block;color:var(--muted);margin-top:2px}
+
+/* ---------- Armazón ---------- */
+.app{display:grid;grid-template-columns:233.5px minmax(0,1fr);min-height:calc(100vh - 70.5px)}
+.side{background:linear-gradient(180deg,var(--side-1) 0%,var(--side-1) 45%,var(--side-2) 100%);color:var(--side-txt);padding:24px 13px 19px 22.5px;position:sticky;top:70.5px;height:calc(100vh - 70.5px);overflow-y:auto}
+.side .mod-l{display:flex;align-items:center;gap:6.5px;font-size:13px}
+.side .mod-l svg.i{width:14.5px;height:14.5px}
+.side .mod-n{font-size:19px;font-weight:600;margin:6.5px 0 21px;line-height:1.2}
+.side hr{border:0;border-top:1px solid var(--side-line);margin:0 0 21px}
+.menu{display:grid;gap:5px}
+.menu .grp,.menu .lnk{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:#fff;text-align:left;padding:9.5px 11px;border-radius:6.5px;font-size:13px}
+.menu .grp .chev{margin-left:auto;transition:transform .15s}
+.menu .grp.cerrado .chev{transform:rotate(-90deg)}
+.menu .sub{display:grid;gap:3px}
+.menu .sub .lnk{padding:9.5px 11px 9.5px 35px}
+.menu .lnk:hover,.menu .grp:hover{background:rgba(255,255,255,.08)}
+.menu .lnk.on{background:#fff;color:var(--pri);font-weight:500}
+.main{min-width:0;background:var(--bg)}
+.crumb{background:var(--pri-soft);padding:7px 24px;display:flex;align-items:center;gap:6.5px;font-size:13px;color:var(--txt)}
+.crumb a{color:var(--pri);text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.crumb svg.i{width:14.5px;height:14.5px}
+.page{padding:17.5px 24px 38.5px;display:grid;grid-template-columns:minmax(0,1fr);gap:17.5px;max-width:1600px}
+.page>*{min-width:0}
+.ptitle{display:flex;justify-content:space-between;align-items:flex-end;gap:13px;flex-wrap:wrap}
+.ptitle h1{margin:0;color:var(--titulo);font-size:24px;font-weight:600}
+.traza{font-size:9.5px;color:var(--muted);margin-top:5px}
+.traza b{color:var(--pri);font-weight:600}
+h2.sec{margin:0;font-size:17.5px;font-weight:600;color:var(--txt-strong)}
+
+/* ---------- Pestañas ---------- */
+.tabs{display:flex;align-items:flex-end;border-bottom:1.5px solid var(--pri);gap:0}
+.tabs button{border:1.5px solid transparent;border-bottom:0;background:none;padding:14.5px 16px 13px;font-size:13px;color:var(--inactivo);border-radius:9.5px 9.5px 0 0;margin-bottom:-1.5px}
+.tabs button.on{color:var(--pri);font-weight:700;border-color:var(--pri);background:#fff}
+.tabs button .cnt{display:inline-block;margin-left:5px;font-size:9.5px;background:var(--pri-soft);color:var(--pri);border-radius:var(--r-pill);padding:1px 6.5px;font-weight:600}
+
+/* ---------- Tarjetas ---------- */
+.card{border:1px solid var(--line);border-radius:var(--r-card);background:#fff;overflow:hidden}
+.card-h{background:var(--bg-soft);padding:13px 17.5px;display:flex;align-items:center;gap:9.5px;font-size:13px;color:var(--txt-strong)}
+.card-h .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.card-h button.tgl{border:0;background:none;color:var(--txt-strong);padding:2px}
+.card-b{padding:16px 24px 19px}
+.card.plain .card-b{padding:16px 17.5px}
+
+/* ---------- Campos ---------- */
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14.5px 21px}
+.fld{display:grid;gap:6.5px;min-width:0}
+.fld label{font-size:13.5px;font-weight:500;color:var(--label)}
+.inp,.sel{height:38.5px;border:1px solid var(--input-line);border-radius:var(--r-input);padding:0 13px;font-size:13px;background:#fff;width:100%;color:var(--txt)}
+.inp::placeholder{color:var(--placeholder)}
+.sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231247A9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:17.5px;padding-right:35px}
+.sel.vacio{color:var(--placeholder)}
+.inp:focus,.sel:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 2.5px var(--pri-soft)}
+.actions{display:flex;justify-content:flex-end;gap:9.5px;margin-top:16px;flex-wrap:wrap}
+
+/* ---------- Botones ---------- */
+.btn{display:inline-flex;align-items:center;gap:6.5px;height:38.5px;padding:0 17.5px;border-radius:var(--r-pill);font-size:13px;font-weight:600;border:2px solid var(--pri);background:#fff;color:var(--pri);white-space:nowrap}
+.btn:hover{background:var(--pri-soft)}
+.btn.pri{background:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-hover);border-color:var(--pri-hover)}
+.btn.txt{border-color:transparent;background:none;padding:0 8px}
+.btn.sm{height:30.5px;padding:0 13px;font-size:11px}
+.btn[disabled]{background:#EEEEEE;border-color:#E0E0E0;color:var(--deshab);cursor:not-allowed}
+.btn.sim{border:2px dashed var(--sim);color:var(--sim);background:var(--sim-bg)}
+.btn.alt{border:2px dashed var(--alt);color:var(--alt);background:#FFF8EC}
+.ico-act{border:0;background:none;color:var(--pri);padding:3px;border-radius:5px;display:inline-grid;place-items:center}
+.ico-act:hover{background:var(--pri-soft)}
+.ico-act svg.i{width:19px;height:19px}
+
+/* ---------- Tabla ---------- */
+.tbl-top{display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap}
+.tbl-top .cnt{font-size:13px;color:var(--txt)}
+.tbl-top .r{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+.tw{border:1px solid var(--line);overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+thead th{background:var(--pri);color:#fff;font-weight:600;font-size:12px;text-align:left;padding:8px 11px;line-height:1.25;border-right:1px solid rgba(255,255,255,.18);white-space:nowrap}
+thead th:last-child{border-right:0}
+th .sort{display:inline-flex;align-items:center;gap:8px;justify-content:space-between;width:100%;border:0;background:none;color:#fff;font-weight:600;padding:0;text-align:left}
+th .sort svg{width:9.5px;height:14.5px;flex:none}
+tbody td{padding:13px 11px;border-bottom:1px solid var(--line);font-size:12px;color:var(--txt);vertical-align:middle;white-space:nowrap}
+tbody td.wrap{white-space:normal;min-width:176px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#FAFBFD}
+tbody tr.tot td{font-weight:700;background:var(--bg-soft)}
+tbody tr.off td{color:var(--deshab)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.c,th.c{text-align:center}
+td.vacio{text-align:center;color:var(--muted);padding:25.5px}
+.lnk-n{border:0;background:none;color:var(--pri);font-weight:600;padding:0;text-decoration:underline;text-underline-offset:2.5px}
+.lnk-n:disabled{color:inherit;text-decoration:none;cursor:default;font-weight:400}
+
+/* ---------- Píldoras de estado ---------- */
+.pill{display:inline-block;padding:5px 13px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--ok-bg);color:var(--ok)}
+.p-warn{background:var(--warn-bg);color:var(--warn)}
+.p-bad{background:var(--bad-bg);color:var(--bad)}
+.p-info{background:var(--info-bg);color:var(--info)}
+.p-neu{background:var(--neutro-bg);color:var(--neutro)}
+
+/* ---------- Paginación ---------- */
+.pager{display:flex;justify-content:space-between;align-items:center;gap:9.5px;flex-wrap:wrap;padding-top:11px;font-size:12px}
+.pages{display:flex;gap:6.5px}
+.pages button{min-width:32px;height:32px;border:1px solid #E0E0E0;background:#FCFCFC;border-radius:6.5px;color:var(--txt);font-size:12px;display:grid;place-items:center;padding:0 6.5px}
+.pages button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.pages button:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- Indicadores ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.kpi{border:1px solid var(--line);border-radius:9.5px;padding:13px 14.5px;background:#fff;text-align:left;display:grid;gap:3px}
+.kpi:hover{border-color:var(--pri)}
+.kpi.on{border:2px solid var(--pri);padding:12px 13.5px;background:var(--pri-soft)}
+.kpi span{font-size:11px;color:var(--muted)}
+.kpi strong{font-size:24px;font-weight:700;color:var(--titulo);font-variant-numeric:tabular-nums}
+.kpi small{font-size:9.5px;color:var(--muted)}
+.kpi.k-bad strong{color:var(--bad)} .kpi.k-ok strong{color:var(--ok)} .kpi.k-warn strong{color:var(--warn)}
+
+/* ---------- Mensajes ---------- */
+.msg{display:flex;gap:9.5px;align-items:flex-start;border-radius:9.5px;padding:11px 14.5px;font-size:12px;border:1px solid}
+.msg svg.i{margin-top:1px}
+.msg b{display:block;margin-bottom:2px}
+.msg.ok{background:var(--ok-bg);border-color:#9ED8B7;color:#16683A}
+.msg.warn{background:#FFF6E3;border-color:#F0C877;color:#7A4E05}
+.msg.bad{background:var(--bad-bg);border-color:#F3B1B1;color:#A42323}
+.msg.info{background:var(--info-bg);border-color:var(--pri-line);color:var(--titulo)}
+.msg a{color:inherit;font-weight:700}
+.empty{border:1.5px dashed var(--line);border-radius:var(--r-card);padding:38.5px 16px;text-align:center;color:var(--muted)}
+.empty svg.i{width:32px;height:32px;color:var(--inactivo)}
+.empty b{display:block;color:var(--txt);font-size:13.5px;margin:8px 0 3px}
+
+/* ---------- Ventana modal y panel lateral ---------- */
+.overlay{position:fixed;inset:0;background:rgba(8,30,71,.45);display:grid;place-items:center;z-index:40;padding:13px}
+.modal{background:#fff;border-radius:var(--r-card);width:min(480px,100%);box-shadow:0 14.5px 38.5px rgba(8,30,71,.3);overflow:hidden}
+.modal .mh{display:flex;justify-content:space-between;align-items:center;padding:16px 19px 8px}
+.modal .mh h3{margin:0;color:var(--titulo);font-size:17px;font-weight:600}
+.modal .mb{padding:3px 19px 6.5px;display:grid;gap:11px}
+.modal .mf{display:flex;justify-content:flex-end;gap:9.5px;padding:13px 19px 17.5px}
+.rows .row{display:flex;justify-content:space-between;gap:9.5px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:12px}
+.rows .row:last-child{border-bottom:0}
+.drawer{position:fixed;top:0;right:0;width:min(400px,100%);height:100%;background:#fff;z-index:45;box-shadow:-10px 0 24px rgba(8,30,71,.2);display:flex;flex-direction:column}
+.drawer .dh{background:var(--pri);color:#fff;padding:14.5px 17.5px;display:flex;justify-content:space-between;align-items:center}
+.drawer .dh h3{margin:0;font-size:15px;font-weight:600}
+.drawer .dh .ico-act{color:#fff}
+.drawer .dh .ico-act:hover{background:rgba(255,255,255,.15)}
+.drawer .db{padding:16px 17.5px;overflow:auto;display:grid;gap:14.5px;align-content:start}
+.dl{display:grid;grid-template-columns:160px 1fr;gap:8px 11px;font-size:12px;margin:0}
+.dl dt{color:var(--muted)} .dl dd{margin:0}
+.sub-t{font-size:13px;font-weight:600;color:var(--titulo);margin:0}
+.tl{border-left:2px solid var(--pri-line);margin-left:5px;padding-left:14.5px;display:grid;gap:11px}
+.tl .it{position:relative;font-size:11px}
+.tl .it:before{content:"";position:absolute;left:-25px;top:2.5px;width:9.5px;height:9.5px;border-radius:50%;background:var(--pri);border:2px solid #fff;box-shadow:0 0 0 1px var(--pri)}
+.tl .it small{display:block;color:var(--muted);font-size:9.5px}
+
+/* ---------- Solo prototipo ---------- */
+.demo{border:1.5px dashed var(--sim);background:var(--sim-bg);border-radius:9.5px;padding:9.5px 14.5px;display:flex;gap:11px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:10.5px;color:#3F2C7A}
+.demo .leg{display:flex;gap:11px;flex-wrap:wrap;align-items:center}
+.demo .leg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.toast{position:fixed;right:22.5px;bottom:22.5px;background:var(--titulo);color:#fff;padding:11px 16px;border-radius:9.5px;font-size:11px;z-index:60;max-width:352px;box-shadow:0 11px 30.5px rgba(8,30,71,.3);display:flex;gap:8px;align-items:center}
+[hidden]{display:none!important}
+.btn.sim[disabled],.btn.alt[disabled]{opacity:.45;cursor:not-allowed}
+
+@media (max-width:1100px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}.side{position:static;height:auto}
+  .brand .siip-t,.tag-proto{display:none}.hdr{padding:0 13px}.page{padding:14.5px 13px 32px}
+  .fields{grid-template-columns:1fr}.user small{display:none}
+}
+
+
+.sumline{display:flex;flex-wrap:wrap;gap:0;background:#fff;border:1px solid var(--line);border-radius:8px;margin:0 0 16px}
+.sumline span{padding:9.5px 14.5px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.sumline span:last-child{border-right:0}.sumline small{color:var(--muted);font-size:9.5px}.sumline b{font-size:12px}
+table.funnel{width:100%;border-collapse:collapse}table.funnel td{padding:8px 9.5px;border-bottom:1px solid var(--line-2)}table.funnel td.n{text-align:right;white-space:nowrap}
+table.funnel tr.tot td{background:var(--ok-bg);border-bottom:0}
+.olc{margin:0;padding-left:17.5px;display:grid;gap:8px}.olc li{line-height:1.45}.olc small{display:block;color:var(--muted);font-size:10px}
+details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}
+.acts{display:flex;gap:6.5px;align-items:center;flex-wrap:wrap}.ofi{font-size:10px;color:var(--muted);display:block;width:100%}
+.obs{border:1px solid var(--line);border-radius:8px;padding:11px;display:grid;gap:8px}
+.sec-rev{border:1px solid var(--line);border-radius:13px;padding:16px 17.5px;display:grid;gap:14.5px;background:#fff;grid-template-columns:minmax(0,1fr)}.sec-rev>*{min-width:0}
+.sec-rev .rh{display:flex;justify-content:space-between;align-items:center;gap:9.5px;flex-wrap:wrap}
+.sec-rev h2{margin:0}
+.tabwrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.tabwrap>*{min-width:0}
+.t-rev thead th{white-space:normal;vertical-align:bottom;font-size:11px;line-height:1.2;padding:6.5px 8px;min-width:57.5px}.t-rev tbody td{padding:9.5px 8px}
+tbody tr.sel td{background:var(--pri-soft)}
+</style>
+</head>
+<body>
+<!-- Íconos (trazo, currentColor) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="currentColor"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M5 8l7 1.5L19 8M12 9.5V14l-3 6M12 14l3 6"/></symbol>
+  <symbol id="i-module" viewBox="0 0 24 24"><path d="M12 3l3 3-3 3-3-3zM6 9l3 3-3 3-3-3zM18 9l3 3-3 3-3-3zM12 15l3 3-3 3-3-3z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 12 18"><path d="M6 1l5 6H1zM6 17l5-6H1z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M12 21V11M12 11C12 6 8 3 4 3c0 5 3 8 8 8zM12 11c0-5 4-8 8-8 0 5-3 8-8 8z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+</svg>
+<header class="hdr">
+  <div class="brand">
+    <div class="onp"><svg class="i" style="width:27px;height:27px;color:var(--verde-marca)"><use href="#i-leaf"/></svg>ONP</div>
+    <div class="sep"></div>
+    <div class="siip">SIIP</div>
+    <div class="siip-t">Sistema Integrado de<br>Información Previsional</div>
+  </div>
+  <div class="hdr-r">
+    <span class="tag-proto" title="Elemento solo del prototipo">Prototipo no productivo</span>
+    <button class="icon-btn" aria-label="Accesibilidad"><svg class="i"><use href="#i-access"/></svg></button>
+    <div style="position:relative">
+      <button class="icon-btn" id="bellBtn" aria-label="Avisos"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="bellN">0</span></button>
+      <div class="pop" id="bellPop" hidden></div>
+    </div>
+    <label class="user" title="Perfil de prueba (solo prototipo)">
+      <span class="av" id="uAv">AR</span>
+      <span><b id="uRol">Analista de recaudación</b><small id="uUo">DGP.SAG · Gestión de aportes</small></span>
+      <select id="perfil" aria-label="Perfil de prueba"><option value="AR">Analista de recaudación</option></select>
+    </label>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="side" aria-label="Navegación">
+    <div class="mod-l"><svg class="i"><use href="#i-module"/></svg>Módulo Actual</div>
+    <div class="mod-n" id="modN">Gestión de aportes</div>
+    <hr>
+    <nav class="menu" id="menu"></nav>
+  </aside>
+  <div class="main">
+    <div class="crumb" id="crumb"></div>
+    <main class="page" id="view"></main>
+  </div>
+</div>
+
+<div id="modal" class="overlay" hidden></div>
+<div id="drawer" class="drawer" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* ---------- utilidades comunes ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ic=(n,st='')=>`<svg class="i"${st?` style="${st}"`:''}><use href="#i-${n}"/></svg>`;
+const fmt=n=>n.toLocaleString('es-PE');
+function toast(t){const e=$('#toast');e.innerHTML=ic('checkc')+esc(t);e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,3800)}
+
+/* ===================== Prototipo M2.1.2.3 · Registro y control de ingresos indebidos al SNP (matriz v20) =====================
+   Un solo formulario, «Base de aportes indebidos», dos opciones del menú: «Base de aportes indebidos» (pestañas Registros y Actualizaciones; P001), «Afiliados de la base» (vista nueva) y «Revisiones de la base» (P002 y P003). */
+const PILL={'Registrado':'p-info','Validado':'p-ok','Excluido':'p-bad','Utilizado':'p-neu','En validación':'p-warn','Concluida':'p-info','Enviada al M2.2':'p-ok','Pendiente de respuesta':'p-warn','Respondida':'p-ok','Terminada':'p-ok','En proceso':'p-warn','Conforme':'p-ok','No conforme':'p-bad','Cumple 120 aportes':'p-ok'};
+const pill=e=>`<span class="pill ${PILL[e]||'p-neu'}">${esc(e)}</span>`;
+const mask=n=>'****'+String(n).slice(-4);
+const HOY='10/12/2027';
+const ESTADOS=['Registrado','Validado','Excluido','Utilizado'];
+const MOTIVOS=['Rectificado','Sin afiliación al SPP','No pendiente de pago en el SPP','Pagado por reprogramación','Identidad no coincide','Con pensión por derecho propio','Con proceso judicial','Con solicitud de traslado','No pagado o devuelto por la SUNAT'];
+
+/* ---------- datos ficticios (coherentes entre sí) ---------- */
+const mot0=()=>Object.fromEntries(MOTIVOS.map(m=>[m,0]));
+const S={op:'base',verEst:true,verEstRev:true,rf:{est:'',anio:''},rfa:{est:'',anio:''},tab:'reg',af:{doc:'',sit:'',rev:''},afa:{doc:'',sit:'',rev:''},apag:1,rows:[],avisos:[],f:{est:'',mot:'',rev:''},fa:{est:'',mot:'',rev:''},pag:1,revSel:null,
+  actualizaciones:[{n:1,corte:'02/01/2027',quien:'Carga inicial',per:1045118,reg:12981204,ret:null,inc:null,est:'Terminada',nota:'Carga de la base desde la BDI al arranque del SIIP, con la historia migrada'}],
+  noEnviados:12378794,   /* registros «Registrado» que nunca se enviaron a validación */
+  rect:0,                /* registros «Excluido» con el motivo «Rectificado» */
+  revisiones:[{id:'REV-2026-01',ref:'31/12/2027',ver:'—',ini:'—',fin:'—',per:3812,reg:602410,est:'Enviada al M2.2',envio:'Antes del SIIP',afiVal:3618,afi120:3402,migrada:true,
+    st:{Registrado:0,Validado:587916,Excluido:13174,Utilizado:1320},
+    mot:Object.assign(mot0(),{'Sin afiliación al SPP':1850,'No pendiente de pago en el SPP':1210,'Pagado por reprogramación':640,'Identidad no coincide':1020,'Con pensión por derecho propio':2870,'Con proceso judicial':380,'Con solicitud de traslado':1964,'No pagado o devuelto por la SUNAT':3240})}]};
+const COND=[
+ ['El aporte se asocia a la persona por su tipo y número de documento; si el tipo de documento no coincide con certeza entre la SBS y la ONP, el aporte no entra.','Cruce por tipo y número de documento'],
+ ['Solo entran los aportes que la ONP aceptó y registró en la cuenta individual del asegurado.','Declaraciones consistentes que generan cuenta individual'],
+ ['Solo entran los aportes con monto mayor a cero.','Monto del aporte declarado'],
+ ['Se cuenta un aporte por persona, periodo y empleador; si el empleador declaró el mismo mes varias veces, vale la última declaración.','Última fecha de presentación; si empatan, mayor identificador'],
+ ['No entran los aportes facultativos.','Tipo de afiliado «FI»'],
+ ['Los aportes cuentan desde el mes siguiente al ingreso de la persona al SPP.','Fecha de ingreso al SPP'],
+ ['Solo entran los periodos desde que la persona empezó a aportar al SPP.','Fecha del primer devengue'],
+ ['No entran los aportes de regímenes especiales, como pesqueros y mineros.','Nueve códigos de tributo'],
+ ['Solo entran personas con afiliación vigente al SPP; no entra quien regresó al SNP.','Situación distinta de «R»'],
+ ['No entran los afiliados del origen de afiliación que excluye el área.','Origen «9»'],
+ ['No entran los aportes transferidos o por transferir a las AFP por el D. Leg. 1275.','Tipo de aporte 3 y lista del área usuaria'],
+ ['Solo entran los aportes que llegaron desde la SUNAT.','Campo «fuente»']];
+const VALS=[
+ {k:'SBS',n:'Condición de afiliado y aporte pendiente de pago en el SPP',q:'SBS (oficio)',tipo:'oficio',mot:'No pendiente de pago en el SPP'},
+ {k:'ID',n:'Identidad de la persona',q:'RENIEC / Migraciones',tipo:'identidad',mot:'Identidad no coincide'},
+ {k:'SUN',n:'Aportes pagados y no devueltos',q:'SUNAT (oficio)',tipo:'oficio',mot:'No pagado o devuelto por la SUNAT'},
+ {k:'JUD',n:'Sin proceso judicial asociado',q:'SIIP · Asuntos procesales (SP02)',tipo:'auto',mot:'Con proceso judicial'},
+ {k:'PEN',n:'No ser pensionista por derecho propio del SNP',q:'SIIP · Reconocimiento de prestaciones',tipo:'auto',mot:'Con pensión por derecho propio'},
+ {k:'TRA',n:'Sin solicitud de traslado al SNP',q:'SIIP · Aseguramiento',tipo:'auto',mot:'Con solicitud de traslado'}];
+const OBS=[['40118823','María Elena Quispe de Rojas','María Elena Quispe Huamán',2],['41009876','Rosa Ccahuana Mendoza','Rosa Cahuana Mendoza',3]];
+const EMP=[['20100047218','Municipalidad Distrital de Santa Rosa'],['20131370645','Gobierno Regional de Huánuco'],['20455128307','Comercial Andina S.A.C.'],['20512345671','Transportes del Sur S.A.'],['20601234567','Servicios Generales Lima E.I.R.L.']];
+
+/* ---------- cálculos de la base ---------- */
+const enVal=()=>S.revisiones.find(r=>r.est==='En validación');
+const ultV=()=>S.actualizaciones.filter(v=>v.est==='Terminada').slice(-1)[0];
+const gen=()=>S.actualizaciones.find(v=>v.est==='En proceso');
+function totales(){const t={Registrado:S.noEnviados,Validado:0,Excluido:S.rect,Utilizado:0},m=mot0();m.Rectificado=S.rect;
+  S.revisiones.forEach(r=>{ESTADOS.forEach(e=>t[e]+=r.st[e]);MOTIVOS.forEach(x=>m[x]+=r.mot[x])});return {t,m}}
+function contar(f){
+  const src=f.rev?S.revisiones.find(r=>r.id===f.rev):null,{t,m}=src?{t:src.st,m:src.mot}:totales();
+  if(f.mot){if(f.est&&f.est!=='Excluido')return 0;return m[f.mot]}
+  if(f.est)return t[f.est];return ESTADOS.reduce((a,e)=>a+t[e],0)}
+function filas(f,pag){const n=contar(f),out=[];let seed=pag*7+(f.est||'').length*13+(f.mot||'').length*5+(f.rev||'').length*3;
+  const rnd=k=>{seed=(seed*16807+12345)%2147483647;return Math.floor(seed/7)%k};
+  const desde=(pag-1)*10;for(let i=desde;i<Math.min(n,desde+10);i++){
+    let est=f.est;if(f.mot)est='Excluido';if(!est){const r=rnd(100);est=r<70?'Registrado':r<88?'Validado':r<97?'Excluido':'Utilizado'}
+    let mot=est==='Excluido'?(f.mot||(S.rect&&rnd(3)===0?'Rectificado':MOTIVOS[1+rnd(8)])):'';let rev=f.rev;
+    if(!f.est&&!f.mot&&!f.rev&&pag===1&&S.rect&&(i===1||i===4)){est='Excluido';mot='Rectificado'}
+    if(!f.est&&!f.mot&&!f.rev&&pag===1&&S.uti&&i===6){est='Utilizado';mot='';rev='REV-2026-01'}
+    if(!rev){if(est==='Registrado')rev=enVal()&&rnd(10)===0?enVal().id:'—';else if(mot==='Rectificado')rev=(i%2===1)?'REV-2026-01':'—';else rev=S.revisiones[rnd(S.revisiones.length)].id;
+      if(rev!=='—'&&mot!=='Rectificado'){const rr=S.revisiones.find(x=>x.id===rev);if(rr&&rr.st[est]===0)rev='REV-2026-01'}}
+    const e=EMP[rnd(EMP.length)],y=2003+rnd(22),mm=1+rnd(12),per=String(mm).padStart(2,'0')+'/'+(y===2025&&mm>8?2024:y);
+    out.push({doc:String(40000000+rnd(9999999)),per,ruc:e[0],emp:e[1],est,mot,rev})}
+  return {n,rows:out}}
+
+/* ---------- descripciones visibles (sin respaldo completo en la matriz v19: ver informe al experto funcional) ---------- */
+const DESC={
+ 'Registrado':['El aporte cumple las condiciones de la base y aún no tiene resultado de validación.','Entra a la base en la carga inicial o como alta en una actualización; lo conserva mientras su revisión está «En validación».'],
+ 'Validado':['El aporte pasó las seis validaciones y cuenta para el requisito de 120 aportes.','Cuando el analista confirma el resultado de la revisión y la revisión queda «Concluida».'],
+ 'Excluido':['El aporte salió de la base y no cuenta para la pensión; siempre lleva un motivo.','Cuando una actualización encuentra que el empleador corrigió ese aporte ante la SUNAT y pidió su devolución (motivo «Rectificado»), o cuando una validación no es conforme (el motivo dice cuál).'],
+ 'Utilizado':['El aporte ya sirvió para otorgar una pensión.','Cuando el proceso M2.2 informa que lo usó; una rectificatoria posterior no lo cambia y el SIIP avisa al analista.']};
+const REGLAS_ACT=[
+ ['Una declaración rectificatoria es la corrección que el empleador presenta ante la SUNAT sobre un aporte que ya declaró, para pedir su devolución; el SIIP la identifica en la información que envía la SUNAT.','RN-016 · referencia actual: estado del aporte 5 u 8'],
+ ['Si el empleador declaró el mismo periodo más de una vez, vale la última declaración.','RN-007'],
+ ['El aporte que una rectificatoria retira queda «Excluido» con el motivo «Rectificado».','RN-017'],
+ ['El aporte o la persona que no estaba en la base y cumple las condiciones (alta) queda «Registrado».','RN-017'],
+ ['Cada registro que cambia guarda la fecha de corte de la actualización.','RN-017'],
+ ['Un aporte «Utilizado» no cambia por una rectificatoria: conserva su estado y el SIIP avisa al analista.','RN-018'],
+ ['No se actualiza la base mientras haya una revisión «En validación».','RN-021'],
+ ['La actualización corre en segundo plano y el SIIP avisa al analista cuando termina, con la fecha de corte y las cantidades.','RF-001 y RF-002']];
+
+/* ---------- armazón ---------- */
+const MENU=[{g:'Aportes indebidos (Ley N.° 32123)',ic:'layers',it:[['base','Base de aportes indebidos'],['afi','Afiliados de la base'],['rev','Revisiones de la base']]}];
+function menu(){$('#menu').innerHTML=MENU.map(g=>`<button class="grp">${ic(g.ic)}${esc(g.g)}${ic('down','')}</button><div class="sub">${g.it.map(([v,t])=>`<button class="lnk ${S.op===v?'on':''}" data-go="${v}">${esc(t)}</button>`).join('')}</div>`).join('');
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.op=b.dataset.go;render()})}
+function crumb(){$('#crumb').innerHTML=`<a href="#">${ic('home')}Inicio</a>&gt;<a href="#">Aportes indebidos (Ley N.° 32123)</a>&gt;<span>${({base:'Base de aportes indebidos',afi:'Afiliados de la base',rev:'Revisiones de la base'})[S.op]}</span>`}
+const TRZ={reg:'Prototipo P001 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos',
+ afi:'Prototipo P002 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos (consulta por afiliado)',
+ act:'Prototipo P001 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos',
+ rev:'Prototipo P003 · <b>HU-M2.1.2.3-002</b> Selección de los afiliados para realizar las validaciones · Prototipo P004 · <b>HU-M2.1.2.3-003</b> a <b>008</b> Validaciones de la revisión · <b>HU-M2.1.2.3-009</b> Consolidación del resultado de la revisión y envío al M2.2'};
+const demo=b=>`<div class="demo"><div class="leg"><b>Simulación (no forma parte del SIIP)</b><span><i style="border:2px solid var(--pri)"></i>Acción del usuario</span><span><i style="border:2px dashed var(--sim)"></i>Simulación automática</span><span><i style="border:2px dashed var(--alt)"></i>Caso alternativo</span></div><div style="display:flex;gap:8px;flex-wrap:wrap">${b}</div></div>`;
+function avisos(){$('#bellN').textContent=S.avisos.length;$('#bellN').hidden=!S.avisos.length;$('#bellPop').innerHTML='<h4>Avisos · DGP.SAG</h4>'+(S.avisos.map(x=>`<div class="it"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div>`).join('')||'<div class="it">Sin avisos nuevos.</div>')}
+function modal(t,body,acc,fn){$('#modal').innerHTML=`<div class="modal" role="dialog"><div class="mh"><h3>${t}</h3><button class="ico-act" id="mx">${ic('x')}</button></div><div class="mb">${body}</div><div class="mf"><button class="btn" id="mc">Cancelar</button><button class="btn pri" id="mo">${acc}</button></div></div>`;$('#modal').hidden=false;$('#mx').onclick=$('#mc').onclick=()=>$('#modal').hidden=true;$('#mo').onclick=()=>{$('#modal').hidden=true;fn()}}
+const sel=(id,lbl,opts,v,todos)=>`<div class="fld"><label for="${id}">${lbl}</label><select class="sel${v?'':' vacio'}" id="${id}"><option value="">${todos}</option>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+const avisoRev=r=>`<div class="msg warn">${ic('alert')}<div><b>Hay una revisión «En validación»</b>No se puede actualizar la base ni iniciar otra revisión hasta que concluya la ${r.id}: quedan ${VALS.filter(v=>r.v[v.k].est!=='Respondida').length} de 6 validaciones «Pendiente de respuesta».${S.op!=='rev'?' <a href="#" data-go2="rev">Ver la revisión</a>':''}</div></div>`;
+const avisoAct=g=>`<div class="msg info">${ic('info')}<div><b>Se está actualizando la base en segundo plano (corte ${g.corte})</b>El SIIP le avisará cuando termine. Mientras tanto no se puede iniciar una revisión.</div></div>`;
+
+function render(){menu();crumb();
+  const r=enVal(),g=gen();
+  if(S.op==='rev'){
+    $('#view').innerHTML=`<div class="ptitle"><div><h1>Revisiones de la base</h1><div class="traza">${TRZ.rev}</div></div>
+      <div class="acts"><button class="btn pri" id="bIni" ${g||r?'disabled':''}>${ic('bolt')}Iniciar revisión</button></div></div>
+      ${r?avisoRev(r):''}${g?avisoAct(g):''}<div class="tabwrap">${tRev()}</div>`;
+    $('#bIni').onclick=()=>iniciar(false);bRev();
+  }else if(S.op==='afi'){
+    $('#view').innerHTML=`<div class="ptitle"><div><h1>Afiliados de la base</h1><div class="traza">${TRZ.afi}</div></div></div>
+      ${r?avisoRev(r):''}${g?avisoAct(g):''}<div class="tabwrap">${tAfi()}</div>`;
+    bAfi();
+  }else{
+    const {t}=totales(),tot=ESTADOS.reduce((a,e)=>a+t[e],0);
+    $('#view').innerHTML=`<div class="ptitle"><div><h1>Base de aportes indebidos</h1><div class="traza">${TRZ[S.tab]}</div></div>
+      <div class="acts"><button class="btn pri" id="bGen" ${g||r?'disabled':''}>${ic('refresh')}Actualizar la base</button></div></div>
+      ${r?avisoRev(r):''}${g?avisoAct(g):''}
+      <div class="tabs">${[['reg','Registros',fmt(tot)],['act','Actualizaciones',S.actualizaciones.length]].map(([k,l,c])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}<span class="cnt">${c}</span></button>`).join('')}</div>
+      <div class="tabwrap">${({reg:tReg,act:tAct})[S.tab]()}</div>`;
+    document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=e=>{e.preventDefault();S.tab=b.dataset.tab;render()});
+    $('#bGen').onclick=generar;({reg:bReg,act:bAct})[S.tab]();
+  }
+  document.querySelectorAll('[data-go2]').forEach(b=>b.onclick=e=>{e.preventDefault();S.op=b.dataset.go2;render()});
+  avisos()}
+
+/* ---------- Base · pestaña Registros (P001-1) ---------- */
+const tablaEstados=()=>`<details class="card cond" ${S.verEst?'open':''} id="dEst"><summary class="card-h">${ic('info')}Qué significa cada estado de un aporte de la base</summary><div class="card-b" style="padding:0">
+  <table><thead><tr><th class="c">Estado</th><th>Qué significa</th><th>Cuándo lo toma</th></tr></thead><tbody>
+  ${ESTADOS.map(e=>`<tr><td class="c">${pill(e)}</td><td class="wrap">${esc(DESC[e][0])}</td><td class="wrap">${esc(DESC[e][1])}</td></tr>`).join('')}</tbody></table></div></details>`;
+function tReg(){const {t}=totales(),f=S.fa,{n,rows}=filas(f,S.pag),pags=Math.max(1,Math.ceil(n/10));S.rows=rows;
+  const kpi=e=>`<button class="kpi ${f.est===e&&!f.mot&&!f.rev?'on':''} ${e==='Excluido'?'k-bad':e==='Validado'?'k-ok':''}" data-k="${e}"><span>${e}</span><strong>${fmt(t[e])}</strong><small>${esc(DESC[e][0])}</small></button>`;
+  return `<div class="kpis">${ESTADOS.map(kpi).join('')}</div>
+  ${tablaEstados()}
+  <div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b">
+    <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      ${sel('fEst','Estado',ESTADOS,S.f.est,'Todos los estados')}${sel('fMot','Motivo de exclusión',MOTIVOS,S.f.mot,'Todos los motivos')}${sel('fRev','Revisión',S.revisiones.map(r=>r.id),S.f.rev,'Todas las revisiones')}</div>
+    <div class="actions"><button class="btn" id="bLim">Limpiar</button><button class="btn pri" id="bBus">${ic('search')}Buscar</button></div></div></div>
+  <div class="tbl-top"><h2 class="sec">Registros de la base</h2><span class="cnt">${fmt(n)} registros encontrados</span></div>
+  ${n?`<div class="tw"><table><thead><tr><th>Persona</th><th>Periodo</th><th>Empleador</th><th class="c">Estado</th><th>Motivo de exclusión</th><th>Revisión</th><th class="c">Historial</th></tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr><td>DNI ${mask(x.doc)}</td><td>${x.per}</td><td><b>${x.ruc}</b><br><small style="color:var(--muted)">${esc(x.emp)}</small></td><td class="c">${pill(x.est)}</td><td>${x.mot?esc(x.mot):'—'}</td><td>${x.rev}</td><td class="c"><button class="ico-act" data-h="${i}" aria-label="Ver el historial del aporte">${ic('eye')}</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="pager"><span>Mostrando ${fmt((S.pag-1)*10+1)}-${fmt(Math.min(n,S.pag*10))} de ${fmt(n)} registros</span><div class="pages"><button data-p="${S.pag-1}" ${S.pag<2?'disabled':''}>‹</button>${[1,2,3].filter(p=>p<=pags).map(p=>`<button class="${p===S.pag?'on':''}" data-p="${p}">${p}</button>`).join('')}${pags>3?`<button disabled>…</button><button data-p="${pags}" class="${S.pag===pags?'on':''}">${fmt(pags)}</button>`:''}<button data-p="${S.pag+1}" ${S.pag>=pags?'disabled':''}>›</button></div></div>`
+  :`<div class="empty">${ic('inbox')}<b>Ningún registro cumple el filtro</b>Cambie el estado, el motivo de exclusión o la revisión y vuelva a buscar.</div>`}
+  ${demo(`<button class="btn sm sim" id="sUti" title="Actividad 10 · HU-M2.1.2.3-010: el SIIP lo hace solo, a demanda, cada vez que el proceso M2.2 informa los aportes usados en una pensión">Recibir aviso del M2.2: 130 aportes utilizados en una pensión</button>`)}`}
+function bReg(){
+  $('#sUti').onclick=()=>{const r=S.revisiones.find(x=>x.id==='REV-2026-01');r.st.Validado-=130;r.st.Utilizado+=130;S.uti=(S.uti||0)+1;
+    S.avisos.unshift({t:'Aportes utilizados registrados',d:`Aviso del proceso M2.2 · DNI ****4417 · 130 aportes «Utilizado» en la pensión PEN-2027-004512 · ${HOY}`});
+    toast('El SIIP registró 130 aportes «Utilizado» informados por el proceso M2.2.');render()};
+  $('#dEst').ontoggle=e=>S.verEst=e.target.open;
+  ['fEst','fMot','fRev'].forEach(id=>$('#'+id).onchange=e=>{S.f[{fEst:'est',fMot:'mot',fRev:'rev'}[id]]=e.target.value;e.target.classList.toggle('vacio',!e.target.value)});
+  $('#bBus').onclick=()=>{S.fa={...S.f};S.pag=1;render()};
+  $('#bLim').onclick=()=>{S.f={est:'',mot:'',rev:''};S.fa={...S.f};S.pag=1;render()};
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const e=b.dataset.k;S.f={est:S.fa.est===e&&!S.fa.mot&&!S.fa.rev?'':e,mot:'',rev:''};S.fa={...S.f};S.pag=1;render()});
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.pag=+b.dataset.p;render()});
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>drawerHist(S.rows[+b.dataset.h]))}
+
+/* ---------- Base · pestaña Afiliados (vista por afiliado, nueva) ---------- */
+const SIT=['Sin enviar a validación','En validación','Cumple 120 aportes «Validado»','No cumple 120 aportes «Validado»'];
+function resumenAfi(){const env=S.revisiones.reduce((a,r)=>a+r.per,0),c120=S.revisiones.reduce((a,r)=>a+(r.afi120||0),0),m22=S.revisiones.reduce((a,r)=>a+(r.envio!=='—'?r.afiVal||0:0),0);
+  return {base:ultV().per,env,c120,m22}}
+function contarAfi(f){const r=f.rev?S.revisiones.find(x=>x.id===f.rev):null,R=resumenAfi();
+  if(f.doc)return 1;
+  const de=x=>({'Sin enviar a validación':0,'En validación':x.est==='En validación'?x.per:0,'Cumple 120 aportes «Validado»':x.afi120||0,'No cumple 120 aportes «Validado»':x.est!=='En validación'?x.per-(x.afi120||0):0});
+  if(r)return f.sit?de(r)[f.sit]:r.per;
+  if(f.sit==='Sin enviar a validación')return R.base-R.env;
+  if(f.sit)return S.revisiones.reduce((a,x)=>a+de(x)[f.sit],0);
+  return R.base}
+function filasAfi(f,pag){const n=contarAfi(f),out=[];let seed=pag*11+(f.sit||'').length*7+(f.rev||'').length*3+(f.doc||'').length;
+  const rnd=k=>{seed=(seed*16807+12345)%2147483647;return Math.floor(seed/7)%k};
+  for(let i=(pag-1)*10;i<Math.min(n,(pag-1)*10+10);i++){
+    let sit=f.sit;const revs=S.revisiones.filter(x=>!f.rev||x.id===f.rev);
+    if(!sit){const k=rnd(100);sit=f.rev?(S.revisiones.find(x=>x.id===f.rev).est==='En validación'?SIT[1]:(k<80?SIT[2]:SIT[3])):(k<60?SIT[0]:k<75&&enVal()?SIT[1]:k<92?SIT[2]:SIT[3])}
+    if(sit===SIT[1]&&!enVal())sit=SIT[0];
+    const rev=sit===SIT[0]?null:(sit===SIT[1]?enVal():revs.filter(x=>x.est!=='En validación')[rnd(Math.max(1,revs.filter(x=>x.est!=='En validación').length))]||revs[0]);
+    let tot,exc,uti=0;
+    if(sit===SIT[0]){tot=20+rnd(260);exc=rnd(3)}
+    else if(sit===SIT[1]){tot=120+rnd(160);exc=0}
+    else if(sit===SIT[2]){exc=rnd(6);tot=125+exc+rnd(150);if(rev&&rev.migrada&&rnd(4)===0)uti=Math.min(tot-exc,120+rnd(30))}
+    else{tot=120+rnd(150);exc=tot-60-rnd(55)}
+    const val=sit===SIT[2]||sit===SIT[3]?tot-exc-uti:0,reg=sit===SIT[0]||sit===SIT[1]?tot-exc:0;
+    const env=rev&&rev.envio!=='—'&&val>0?rev.envio:'—';
+    out.push({doc:f.doc||String(40000000+rnd(9999999)),tot,reg,val,exc,uti,sit,rev:rev?rev.id:'—',env})}
+  return {n,rows:out}}
+function tAfi(){const R=resumenAfi(),f=S.afa,{n,rows}=filasAfi(f,S.apag),pags=Math.max(1,Math.ceil(n/10));
+  const k=(l,v,nota,c='')=>`<div class="kpi ${c}" style="cursor:default"><span>${l}</span><strong>${fmt(v)}</strong><small>${nota}</small></div>`;
+  return `<div class="kpis">${k('Afiliados en la base',R.base,'Personas con al menos un aporte en la base')}${k('Enviados a validación',R.env,'En todas las revisiones; un afiliado se envía una sola vez')}${k('Con 120 aportes «Validado» o más',R.c120,'Cumplen el requisito de aportes','k-ok')}${k('Enviados al proceso M2.2',R.m22,'Afiliados con aportes «Validado» ya enviados')}</div>
+  <div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b">
+    <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="fld"><label for="aDoc">Documento de identidad</label><input class="inp" id="aDoc" placeholder="Ejem.: 40118823" value="${esc(S.af.doc)}"></div>
+      ${sel('aSit','Situación del afiliado',SIT,S.af.sit,'Todas las situaciones')}${sel('aRev','Revisión',S.revisiones.map(r=>r.id),S.af.rev,'Todas las revisiones')}</div>
+    <div class="actions"><button class="btn" id="aLim">Limpiar</button><button class="btn pri" id="aBus">${ic('search')}Buscar</button></div></div></div>
+  <div class="tbl-top"><h2 class="sec">Afiliados de la base</h2><span class="cnt">${fmt(n)} afiliados encontrados</span></div>
+  ${n?`<div class="tw"><table><thead><tr><th>Afiliado</th><th class="n">Aportes en la base</th><th class="n">Registrado</th><th class="n">Validado</th><th class="n">Excluido</th><th class="n">Utilizado</th><th>Situación</th><th>Revisión</th><th>Envío al M2.2</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>DNI ${mask(x.doc)}</td><td class="n"><b>${fmt(x.tot)}</b></td><td class="n">${fmt(x.reg)}</td><td class="n">${fmt(x.val)}</td><td class="n">${fmt(x.exc)}</td><td class="n">${fmt(x.uti)}</td><td>${x.sit===SIT[2]?pill('Cumple 120 aportes'):x.sit===SIT[3]?'<span class="pill p-neu">No cumple 120 aportes</span>':x.sit===SIT[1]?pill('En validación'):'<span class="pill p-info">Sin enviar</span>'}</td><td>${x.rev}</td><td>${x.env}</td></tr>`).join('')}</tbody></table></div>
+  <div class="pager"><span>Mostrando ${fmt((S.apag-1)*10+1)}-${fmt(Math.min(n,S.apag*10))} de ${fmt(n)} afiliados</span><div class="pages"><button data-ap="${S.apag-1}" ${S.apag<2?'disabled':''}>‹</button>${[1,2,3].filter(p=>p<=pags).map(p=>`<button class="${p===S.apag?'on':''}" data-ap="${p}">${p}</button>`).join('')}${pags>3?`<button disabled>…</button><button data-ap="${pags}" class="${S.apag===pags?'on':''}">${fmt(pags)}</button>`:''}<button data-ap="${S.apag+1}" ${S.apag>=pags?'disabled':''}>›</button></div></div>`
+  :`<div class="empty">${ic('inbox')}<b>Ningún afiliado cumple el filtro</b>Cambie la situación o la revisión y vuelva a buscar.</div>`}`}
+function bAfi(){
+  $('#aDoc').oninput=e=>S.af.doc=e.target.value.replace(/\D/g,'').slice(0,8);
+  ['aSit','aRev'].forEach(id=>$('#'+id).onchange=e=>{S.af[{aSit:'sit',aRev:'rev'}[id]]=e.target.value;e.target.classList.toggle('vacio',!e.target.value)});
+  $('#aBus').onclick=()=>{S.afa={...S.af};S.apag=1;render()};
+  $('#aLim').onclick=()=>{S.af={doc:'',sit:'',rev:''};S.afa={...S.af};S.apag=1;render()};
+  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{S.apag=+b.dataset.ap;render()})}
+
+/* ---------- Base · pestaña Actualizaciones (P001-2) ---------- */
+const consideraciones=()=>`<div class="card"><div class="card-h">${ic('info')}Consideraciones que el SIIP aplica al actualizar la base</div><div class="card-b" style="display:grid;gap:14.5px">
+  <div><b>A. Condiciones de la base</b> <span class="traza">· Informe N.° 000051-2026-DPR.GA, Anexo 01 · un aporte entra a la base solo si cumple las doce</span>
+  <ol class="olc" style="margin-top:8px">${COND.map(([t,r])=>`<li>${esc(t)}<small>Referencia actual: ${esc(r)}</small></li>`).join('')}</ol></div>
+  <div><b>B. Cambios que hace la actualización</b>
+  <ol class="olc" style="margin-top:8px">${REGLAS_ACT.map(([t,r])=>`<li>${esc(t)}<small>${esc(r)}</small></li>`).join('')}</ol></div></div></div>`;
+function tAct(){const g=gen();
+  return `<div class="tbl-top"><h2 class="sec">Actualizaciones de la base</h2><span class="cnt">${S.actualizaciones.length} actualizaciones</span></div>
+  <div class="tw"><table><thead><tr><th>Fecha de corte</th><th>Solicitada por</th><th class="n">Personas</th><th class="n">Registros</th><th class="n">Retirados por rectificatoria</th><th class="n">Incorporados</th><th class="c">Estado</th><th>Observación</th></tr></thead><tbody>
+  ${S.actualizaciones.slice().reverse().map(v=>`<tr><td><b>${v.corte}</b></td><td>${esc(v.quien)}</td><td class="n">${v.per==null?'—':fmt(v.per)}</td><td class="n">${v.reg==null?'—':fmt(v.reg)}</td><td class="n">${v.ret==null?'—':fmt(v.ret)}</td><td class="n">${v.inc==null?'—':fmt(v.inc)}</td><td class="c">${pill(v.est)}</td><td class="wrap">${esc(v.nota)}</td></tr>`).join('')}</tbody></table></div>
+  ${consideraciones()}
+  ${demo(`<button class="btn sm sim" id="sFin" ${g?'':'disabled'}>Terminar la actualización</button>`)}`}
+function bAct(){
+  $('#sFin').onclick=()=>{const v=gen();Object.assign(v,{per:1045230,reg:12982034,ret:1245,inc:830,est:'Terminada',nota:'1 245 aportes retirados por rectificatoria y 830 altas, incluida 1 persona que no estaba en la base'});
+    S.rect+=1245;S.noEnviados+=830-1245;
+    S.avisos.unshift({t:'Base actualizada',d:`Corte ${v.corte} · ${fmt(v.per)} personas · ${fmt(v.reg)} registros · ${fmt(v.ret)} retirados · ${fmt(v.inc)} incorporados`},{t:'Rectificatoria sobre un aporte «Utilizado»',d:'DNI ****8733 · periodo 04/2011 · el registro conserva «Utilizado»'});
+    toast(`La base quedó actualizada al ${v.corte}.`);render()}}
+function generar(){const u=ultV();modal('Actualizar la base de aportes indebidos',`<div class="msg info">${ic('info')}<div>El SIIP tomará de la BDI los aportes posteriores al corte del ${u.corte} y aplicará las 12 condiciones de la base y los cambios de la actualización:</div></div>
+  <ul class="olc" style="padding-left:16px">${REGLAS_ACT.slice(2,6).map(([t])=>`<li>${esc(t)}</li>`).join('')}</ul>
+  <p class="traza">La actualización corre en segundo plano. Mientras tanto no se puede iniciar una revisión. El detalle de las condiciones está en la pestaña «Actualizaciones».</p>`,'Actualizar',()=>{
+  S.actualizaciones.push({n:u.n+1,corte:HOY,quien:'Analista de recaudación',per:null,reg:null,ret:null,inc:null,est:'En proceso',nota:'—'});S.tab='act';toast('Se inició la actualización de la base.');render()})}
+
+/* ---------- Revisiones (P002 y P003) ---------- */
+function iniciar(vacio){const u=ultV();if(enVal()||gen())return;
+  modal('Iniciar revisión',`<div class="fld"><label for="fref">Fecha de referencia de la edad</label><input class="inp" id="fref" value="31/12/2028"></div>
+  <div class="msg info" style="margin-top:11px">${ic('info')}<div>El SIIP usará la base con corte al ${u.corte} y seleccionará a las personas con 120 aportes o más hasta el 05/09/2025, que tienen 65 años o más a esta fecha y que no se enviaron antes. Al terminar la selección empiezan las validaciones.</div></div>`,'Iniciar',()=>{
+    const ref=($('#fref')||{}).value||'31/12/2028',id='REV-2027-01',f=vacio?[u.per,14802,4427,0]:[u.per,14802,4427,612],reg=vacio?0:108240;
+    const rv={id,ref,ver:u.corte,ini:HOY,fin:vacio?HOY:'—',per:f[3],reg,est:vacio?'Concluida':'En validación',envio:'—',sel:f,st:{Registrado:reg,Validado:0,Excluido:0,Utilizado:0},mot:mot0()};
+    S.noEnviados-=reg;rv.v={};VALS.forEach(v=>rv.v[v.k]={est:'Pendiente de respuesta',ok:0,no:0,paso:0});
+    if(!vacio){const no={PEN:96,JUD:12,TRA:180};for(const k in no)Object.assign(rv.v[k],{est:'Respondida',no:no[k],ok:reg-no[k]});rv.v.ID.obs=OBS.map(o=>({d:o[0],s:o[1],r:o[2],res:o[3],dec:null}))}
+    else S.avisos.unshift({t:'Revisión concluida sin validaciones',d:`${id} · ninguna persona cumple las condiciones`});
+    S.revisiones.unshift(rv);S.revSel=id;S.op='rev';
+    toast(vacio?'La revisión quedó «Concluida» sin validaciones.':`Revisión iniciada: ${fmt(f[3])} personas y ${fmt(reg)} registros.`);render()})}
+const EST_REV=['En validación','Concluida','Enviada al M2.2'];
+const DESC_REV={
+ 'En validación':['La revisión seleccionó a las personas y espera las seis validaciones.','Desde que el analista inicia la revisión hasta que confirma el resultado. Mientras exista, no se actualiza la base ni se inicia otra revisión.'],
+ 'Concluida':['El analista confirmó el resultado: cada aporte quedó «Validado» o «Excluido». Falta enviarla al M2.2.','Cuando el analista confirma el resultado; o cuando ninguna persona cumple las condiciones de selección (no hay nada que enviar).'],
+ 'Enviada al M2.2':['Los aportes «Validado» de la revisión se enviaron al proceso M2.2 - Gestión de cuentas individuales de afiliados.','Cuando el analista confirma el envío al M2.2; queda la fecha del envío.']};
+function revFiltradas(){const f=S.rfa;return S.revisiones.filter(x=>(!f.est||x.est===f.est)&&(!f.anio||x.id.slice(4,8)===f.anio))}
+function tRev(){const r=S.revisiones.find(x=>x.id===S.revSel)||enVal(),L=revFiltradas(),anios=[...new Set(S.revisiones.map(x=>x.id.slice(4,8)))].sort().reverse();
+  return `<details class="card cond" ${S.verEstRev?'open':''} id="dEstRev"><summary class="card-h">${ic('info')}Qué significa cada estado de una revisión</summary><div class="card-b" style="padding:0">
+  <table><thead><tr><th class="c">Estado</th><th>Qué significa</th><th>Cuándo lo toma</th></tr></thead><tbody>
+  ${EST_REV.map(e=>`<tr><td class="c">${pill(e)}</td><td class="wrap">${esc(DESC_REV[e][0])}</td><td class="wrap">${esc(DESC_REV[e][1])}</td></tr>`).join('')}</tbody></table></div></details>
+  <div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b">
+    <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">${sel('rEst','Estado de la revisión',EST_REV,S.rf.est,'Todos los estados')}${sel('rAnio','Año de la revisión',anios,S.rf.anio,'Todos los años')}</div>
+    <div class="actions"><button class="btn" id="rLim">Limpiar</button><button class="btn pri" id="rBus">${ic('search')}Buscar</button></div></div></div>
+  <div class="tbl-top"><h2 class="sec">Revisiones</h2><span class="cnt">${L.length} revisiones encontradas</span></div>
+  ${L.length?`<div class="tw"><table class="t-rev"><thead><tr><th>Revisión</th><th>Fecha de referencia de la edad</th><th>Corte de la base</th><th>Inicio</th><th>Conclusión</th><th class="n">Afiliados enviados a validación</th><th class="n">Registros enviados a validación</th><th class="n">Afiliados con 120 aportes «Validado»</th><th class="n">Afiliados enviados al M2.2</th><th>Fecha de envío al M2.2</th><th class="c">Estado</th><th class="c">Ver</th></tr></thead><tbody>
+  ${L.map(x=>`<tr class="${x.id===(r&&r.id)?'sel':''}"><td><b>${x.id}</b>${x.migrada?'<br><small style="color:var(--muted)">Migrada</small>':''}</td><td>${x.ref}</td><td>${x.ver}</td><td>${x.ini}</td><td>${x.fin}</td><td class="n">${fmt(x.per)}</td><td class="n">${fmt(x.reg)}</td><td class="n">${x.afi120==null?'—':fmt(x.afi120)}</td><td class="n">${x.est==='Enviada al M2.2'?fmt(x.afiVal):'—'}</td><td>${x.envio}</td><td class="c">${pill(x.est)}</td><td class="c">${x.v?`<button class="ico-act" data-ver="${x.id}" aria-label="Ver la revisión">${ic('eye')}</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`
+  :`<div class="empty">${ic('inbox')}<b>Ninguna revisión cumple el filtro</b>Cambie el estado o el año y vuelva a buscar.</div>`}
+  ${r?detRev(r):''}
+  ${demo(`<button class="btn sm alt" id="sVacio" title="Caso alternativo de la HU-M2.1.2.3-002: a la fecha de referencia ninguna persona cumple 120 aportes y 65 años sin envío anterior; la revisión queda «Concluida» sin validaciones" ${enVal()||gen()?'disabled':''}>Simular revisión en la que nadie cumple las condiciones</button>`)}`}
+function detRev(r){
+  const s=r.sel?`<table class="funnel"><tbody>
+    <tr><td>Personas en la base con corte al ${r.ver}</td><td class="n">${fmt(r.sel[0])}</td></tr>
+    <tr><td>Con 120 aportes únicos o más hasta el 05/09/2025</td><td class="n">${fmt(r.sel[1])}</td></tr>
+    <tr><td>Con 65 años o más al ${r.ref}</td><td class="n">${fmt(r.sel[2])}</td></tr>
+    <tr class="tot"><td>Sin envío en una revisión anterior · <b>seleccionadas</b></td><td class="n"><b>${fmt(r.sel[3])}</b> personas · ${fmt(r.reg)} registros</td></tr></tbody></table>`:'';
+  if(!r.v)return '';
+  if(!r.per)return `<section class="sec-rev"><div class="rh"><h2 class="sec">${r.id} · Selección</h2>${pill(r.est)}</div>${s}<div class="msg info">${ic('info')}<div><b>Ninguna persona cumple las condiciones</b>La revisión quedó «Concluida» sin validaciones.</div></div></section>`;
+  const todas=VALS.every(v=>r.v[v.k].est==='Respondida'),pend=VALS.filter(v=>r.v[v.k].est!=='Respondida');
+  const acc=v=>{const x=r.v[v.k];if(r.est!=='En validación')return '—';
+    if(v.tipo==='auto')return '<span class="traza" style="margin:0">Automática</span>';
+    if(v.tipo==='oficio'){if(x.est==='Respondida')return '<span class="traza" style="margin:0">Respuesta cargada</span>';
+      return x.paso===0?`<button class="btn sm pri" data-of="${v.k}">${ic('doc')}Generar oficio</button>`:`<span class="ofi">${x.oficio}</span><button class="btn sm pri" data-up="${v.k}">${ic('upload')}Cargar respuesta</button>`}
+    const p=x.obs.filter(o=>!o.dec).length;return p?`<button class="btn sm pri" data-id="1">${ic('eye')}Revisar (${p})</button>`:'<span class="traza" style="margin:0">Revisión terminada</span>'};
+  const pie=r.est==='En validación'
+   ?`<div class="card"><div class="card-b" style="display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap"><div><b>Confirmar resultado</b><div class="traza" style="margin:3px 0 0">${todas?'Las seis validaciones están «Respondida».':`Se habilita cuando las seis validaciones estén «Respondida». Faltan: ${pend.map(v=>esc(v.n)).join(', ')} (${fmt(r.reg)} registros).`}</div></div><button class="btn pri" id="bConf" ${todas?'':'disabled'}>${ic('check')}Confirmar resultado</button></div></div>`
+   :r.est==='Concluida'
+   ?`<div class="msg ok">${ic('checkc')}<div><b>Revisión concluida el ${r.fin}</b>${fmt(r.st.Validado)} registros quedaron «Validado» y ${fmt(r.st.Excluido)} «Excluido».</div></div>
+     <div class="card"><div class="card-b" style="display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap"><div><b>Enviar al proceso M2.2 - Gestión de cuentas individuales de afiliados</b><div class="traza" style="margin:3px 0 0">${fmt(r.afiVal)} afiliados con ${fmt(r.st.Validado)} registros «Validado»; ${fmt(r.afi120)} de ellos con 120 aportes «Validado» o más.</div></div><button class="btn pri" id="bM22">${ic('arrow')}Enviar al M2.2</button></div></div>`
+   :`<div class="msg ok">${ic('checkc')}<div><b>Revisión «Enviada al M2.2» el ${r.envio}</b>${fmt(r.afiVal)} afiliados con ${fmt(r.st.Validado)} registros «Validado» se enviaron al proceso M2.2 - Gestión de cuentas individuales de afiliados; ${fmt(r.st.Excluido)} registros quedaron «Excluido».</div></div>`;
+  return `<section class="sec-rev" id="secRev"><div class="rh"><h2 class="sec">${r.id} · Fecha de referencia ${r.ref} · Base con corte al ${r.ver}</h2>${pill(r.est)}</div>
+  <div><b>Selección</b>${s}</div>
+  <div><div class="tbl-top"><b>Validaciones</b><span class="cnt">${6-pend.length} de 6 «Respondida»</span></div>
+  <div class="tw"><table><thead><tr><th>Validación</th><th>Con quién</th><th class="c">Estado</th><th class="n">Conformes</th><th class="n">No conformes</th><th>Acción</th></tr></thead><tbody>
+  ${VALS.map(v=>{const x=r.v[v.k];return `<tr><td class="wrap"><b>${esc(v.n)}</b></td><td class="wrap">${esc(v.q)}</td><td class="c">${pill(x.est)}</td><td class="n">${x.est==='Respondida'?fmt(x.ok):'—'}</td><td class="n">${x.est==='Respondida'?fmt(x.no):'—'}</td><td><div class="acts">${acc(v)}</div></td></tr>`}).join('')}</tbody></table></div></div>
+  ${pie}</section>`}
+function bRev(){const r=S.revisiones.find(x=>x.id===S.revSel)||enVal();
+  $('#sVacio').onclick=()=>iniciar(true);$('#dEstRev').ontoggle=e=>S.verEstRev=e.target.open;
+  ['rEst','rAnio'].forEach(id=>$('#'+id).onchange=e=>{S.rf[{rEst:'est',rAnio:'anio'}[id]]=e.target.value;e.target.classList.toggle('vacio',!e.target.value)});
+  $('#rBus').onclick=()=>{S.rfa={...S.rf};render()};$('#rLim').onclick=()=>{S.rf={est:'',anio:''};S.rfa={...S.rf};render()};
+  document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{S.revSel=b.dataset.ver;render()});
+  if(!r||!r.v)return;
+  document.querySelectorAll('[data-of]').forEach(b=>b.onclick=()=>{const x=r.v[b.dataset.of];x.paso=1;x.oficio=`Oficio ${b.dataset.of==='SBS'?'1284':'1285'}-2027 en la gestión documentaria (SP01)`;toast('El oficio se generó y se envió a la gestión documentaria para su firma y remisión.');render()});
+  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,ent=k==='SBS'?'SBS':'SUNAT';modal(`Cargar respuesta de la ${ent}`,`<div class="fld"><label>Respuesta de la ${ent}</label><input class="inp" value="Respuesta al oficio ${k==='SBS'?'1284':'1285'}-2027" readonly></div><p class="traza">El SIIP registrará el resultado de cada registro de la revisión.</p>`,'Cargar',()=>{Object.assign(r.v[k],k==='SBS'?{est:'Respondida',no:2140,ok:r.reg-2140}:{est:'Respondida',no:3215,ok:r.reg-3215});toast('Respuesta cargada: la validación quedó «Respondida».');render()})});
+  const bi=document.querySelector('[data-id]');if(bi)bi.onclick=()=>drawerId(r);
+  const bc=$('#bConf');if(bc)bc.onclick=()=>{const exc=VALS.reduce((a,v)=>a+r.v[v.k].no,0);
+    modal('Confirmar resultado de la revisión',`<div class="msg info">${ic('info')}<div>La revisión quedará «Concluida». Después, con «Enviar al M2.2», quedará «Enviada al M2.2».</div></div><table class="funnel" style="margin-top:9.5px"><tbody><tr><td>Registros que quedarán «Validado»</td><td class="n"><b>${fmt(r.reg-exc)}</b></td></tr><tr><td>Registros que quedarán «Excluido»</td><td class="n"><b>${fmt(exc)}</b></td></tr><tr><td>Afiliados con al menos un registro «Validado»</td><td class="n"><b>598</b> de ${r.per}</td></tr><tr><td>Afiliados con 120 aportes «Validado» o más</td><td class="n"><b>571</b> de ${r.per}</td></tr></tbody></table>`,'Confirmar',()=>{
+      Object.assign(r,{est:'Concluida',fin:HOY,afiVal:598,afi120:571});Object.assign(r.st,{Registrado:0,Validado:r.reg-exc,Excluido:exc});
+      VALS.forEach(v=>r.mot[v.mot]+=r.v[v.k].no);
+      S.avisos.unshift({t:`${r.id} concluida`,d:`${fmt(r.reg-exc)} registros «Validado» por enviar al proceso M2.2`});
+      toast('Revisión concluida. Falta enviarla al M2.2.');render()})};
+  const bm=$('#bM22');if(bm)bm.onclick=()=>modal('Enviar al proceso M2.2',`<div class="msg info">${ic('info')}<div>El SIIP enviará al proceso M2.2 - Gestión de cuentas individuales de afiliados los registros «Validado» de la ${r.id} y registrará la fecha del envío. No se puede deshacer.</div></div><table class="funnel" style="margin-top:9.5px"><tbody><tr><td>Afiliados que se enviarán</td><td class="n"><b>${fmt(r.afiVal)}</b></td></tr><tr><td>De ellos, con 120 aportes «Validado» o más</td><td class="n">${fmt(r.afi120)}</td></tr><tr><td>Registros «Validado»</td><td class="n"><b>${fmt(r.st.Validado)}</b></td></tr></tbody></table>`,'Enviar',()=>{
+      r.envio=HOY;r.est='Enviada al M2.2';S.avisos.unshift({t:`${r.id} enviada al M2.2`,d:`${fmt(r.afiVal)} afiliados · ${fmt(r.st.Validado)} registros «Validado» · ${HOY}`});
+      toast(`Se enviaron ${fmt(r.afiVal)} afiliados al proceso M2.2.`);render()})}
+
+/* ---------- Historial de estados de un aporte (nuevo) ---------- */
+function histAporte(x){const ult=S.actualizaciones.filter(a=>a.est==='Terminada').slice(-1)[0],r=x.rev!=='—'?S.revisiones.find(z=>z.id===x.rev):null,h=[];
+  const rectVal=x.mot==='Rectificado'&&!!r,fin=x.est==='Validado'||x.est==='Utilizado'||(x.est==='Excluido'&&x.mot!=='Rectificado')||rectVal;
+  const estFin=x.est==='Excluido'&&!rectVal?'Excluido':'Validado';
+  if(r&&r.migrada){
+    h.push({f:'18/11/2026',e:'Registrado',c:`Enviado a validación en la ${x.rev}`,m:'Historia migrada: envío hecho antes de la puesta en marcha del SIIP'});
+    if(fin)h.push({f:'20/12/2026',e:estFin,c:`Resultado de la ${x.rev}`,m:(estFin==='Excluido'?`Motivo: ${x.mot} · `:'Conforme en las seis validaciones · ')+'Historia migrada'});
+    h.push({f:'02/01/2027',e:fin?estFin:'Registrado',c:'Carga inicial de la base desde la BDI',m:'El SIIP conserva el estado de la historia migrada'});
+  }else{
+    h.push({f:'02/01/2027',e:'Registrado',c:'Carga inicial de la base desde la BDI',m:''});
+    if(r){h.push({f:r.ini,e:'Registrado',c:`Enviado a validación en la ${x.rev}`,m:'El estado no cambia mientras la revisión está «En validación»'});
+      if(fin&&r.fin!=='—')h.push({f:r.fin,e:estFin,c:`Confirmación del resultado de la ${x.rev}`,m:estFin==='Excluido'?`Motivo: ${x.mot}`:'Conforme en las seis validaciones'})}}
+  if(x.est==='Utilizado')h.push({f:S.uti?HOY:'20/09/2027',e:'Utilizado',c:'Aviso del proceso M2.2: aporte usado para otorgar una pensión',m:'Pensión PEN-2027-004512'});
+  if(x.mot==='Rectificado')h.push({f:ult?ult.corte:'10/12/2027',e:'Excluido',c:`Actualización de la base con corte al ${ult?ult.corte:'10/12/2027'}`,m:'Motivo: Rectificado · el empleador corrigió este aporte ante la SUNAT y pidió su devolución; ya no cuenta para la pensión'+(rectVal?'. El aporte estaba «Validado» en la '+x.rev:'')});
+  return h}
+function drawerHist(x){
+  $('#drawer').innerHTML=`<div class="dh"><h3>Historial del aporte</h3><button class="ico-act" id="dx">${ic('x')}</button></div><div class="db">
+    <dl class="dl"><dt>Persona</dt><dd>DNI ${mask(x.doc)}</dd><dt>Periodo</dt><dd>${x.per}</dd><dt>Empleador</dt><dd>${x.ruc} · ${esc(x.emp)}</dd><dt>Estado actual</dt><dd>${pill(x.est)}</dd></dl>
+    <p class="sub-t">Cambios de estado</p>
+    <div class="tl">${histAporte(x).map(i=>`<div class="it"><b>${i.f}</b> · ${pill(i.e)}<div style="margin-top:5px">${esc(i.c)}</div>${i.m?`<small>${esc(i.m)}</small>`:''}</div>`).join('')}</div></div>`;
+  $('#drawer').hidden=false;$('#dx').onclick=()=>$('#drawer').hidden=true}
+
+function drawerId(r){const x=r.v.ID;
+  const draw=()=>{$('#drawer').innerHTML=`<div class="dh"><h3>Identidad · casos en revisión</h3><button class="ico-act" id="dx">${ic('x')}</button></div><div class="db">
+    <div class="traza" style="margin:0">Resultado 2: un apellido distinto. Resultado 3: el nombre o un apellido distinto. Registre su conformidad o déjelo no conforme.</div>
+    ${x.obs.map((o,i)=>`<div class="obs"><div><b>DNI ${mask(o.d)}</b> · resultado ${o.res}</div><dl class="dl"><dt>Nombre en la base</dt><dd>${esc(o.s)}</dd><dt>Nombre en el RENIEC</dt><dd>${esc(o.r)}</dd></dl>
+    ${o.dec?pill(o.dec):`<div class="acts"><button class="btn sm pri" data-dec="${i}" data-v="Conforme">${ic('check')}Conforme</button><button class="btn sm" data-dec="${i}" data-v="No conforme">${ic('x')}No conforme</button></div>`}</div>`).join('')}</div>`;
+    $('#drawer').hidden=false;$('#dx').onclick=()=>{$('#drawer').hidden=true;render()};
+    document.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{x.obs[+b.dataset.dec].dec=b.dataset.v;
+      if(x.obs.every(o=>o.dec)){const no=x.obs.filter(o=>o.dec==='No conforme').length*170;Object.assign(x,{est:'Respondida',no,ok:r.reg-no});toast('Identidad: no quedan casos en revisión; la validación quedó «Respondida».')}draw()})};
+  draw()}
+
+$('#bellBtn').onclick=()=>$('#bellPop').hidden=!$('#bellPop').hidden;
+render();
+</script>
+</body>
+</html>
