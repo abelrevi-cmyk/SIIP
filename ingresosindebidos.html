@@ -201,6 +201,12 @@ td.vacio{text-align:center;color:var(--muted);padding:25.5px}
 .dl{display:grid;grid-template-columns:160px 1fr;gap:8px 11px;font-size:12px;margin:0}
 .dl dt{color:var(--muted)} .dl dd{margin:0}
 .sub-t{font-size:13px;font-weight:600;color:var(--titulo);margin:0}
+.drawer.ancho{width:min(560px,100%)}
+.dtabs{display:flex;gap:0;border-bottom:1.5px solid var(--pri)}
+.dtabs button{border:1.5px solid transparent;border-bottom:0;background:none;padding:9px 14px;font-size:13px;color:var(--inactivo);border-radius:8px 8px 0 0;margin-bottom:-1.5px;cursor:pointer}
+.dtabs button.on{color:var(--pri);font-weight:700;border-color:var(--pri);background:#fff}
+.grp{border:1px solid var(--line);border-radius:8px;padding:11px 13px;display:grid;gap:9px}
+.grp .dl{grid-template-columns:190px 1fr}
 .tl{border-left:2px solid var(--pri-line);margin-left:5px;padding-left:14.5px;display:grid;gap:11px}
 .tl .it{position:relative;font-size:11px}
 .tl .it:before{content:"";position:absolute;left:-25px;top:2.5px;width:9.5px;height:9.5px;border-radius:50%;background:var(--pri);border:2px solid #fff;box-shadow:0 0 0 1px var(--pri)}
@@ -234,9 +240,11 @@ details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webki
 .sec-rev{border:1px solid var(--line);border-radius:13px;padding:16px 17.5px;display:grid;gap:14.5px;background:#fff;grid-template-columns:minmax(0,1fr)}.sec-rev>*{min-width:0}
 .sec-rev .rh{display:flex;justify-content:space-between;align-items:center;gap:9.5px;flex-wrap:wrap}
 .sec-rev h2{margin:0}
+.sec-rev.flash{box-shadow:0 0 0 3px var(--pri-line);transition:box-shadow .3s}
 .tabwrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.tabwrap>*{min-width:0}
 .t-rev thead th{white-space:normal;vertical-align:bottom;font-size:11px;line-height:1.2;padding:6.5px 8px;min-width:57.5px}.t-rev tbody td{padding:9.5px 8px}
 tbody tr.sel td{background:var(--pri-soft)}
+.ayudas{display:flex;gap:8px;justify-content:flex-end;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -283,9 +291,9 @@ tbody tr.sel td{background:var(--pri-soft)}
       <div class="pop" id="bellPop" hidden></div>
     </div>
     <label class="user" title="Perfil de prueba (solo prototipo)">
-      <span class="av" id="uAv">AR</span>
-      <span><b id="uRol">Analista de recaudación</b><small id="uUo">DGP.SAG · Gestión de aportes</small></span>
-      <select id="perfil" aria-label="Perfil de prueba"><option value="AR">Analista de recaudación</option></select>
+      <span class="av" id="uAv">AO</span>
+      <span><b id="uRol">Analista de operaciones de aportes</b><small id="uUo">DGP.SAG · Gestión de aportes</small></span>
+      <select id="perfil" aria-label="Perfil de prueba"><option value="AR">Analista de operaciones de aportes</option></select>
     </label>
   </div>
 </header>
@@ -315,44 +323,56 @@ const ic=(n,st='')=>`<svg class="i"${st?` style="${st}"`:''}><use href="#i-${n}"
 const fmt=n=>n.toLocaleString('es-PE');
 function toast(t){const e=$('#toast');e.innerHTML=ic('checkc')+esc(t);e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,3800)}
 
-/* ===================== Prototipo M2.1.2.3 · Registro y control de ingresos indebidos al SNP (matriz v20) =====================
-   Un solo formulario, «Base de aportes indebidos», dos opciones del menú: «Base de aportes indebidos» (pestañas Registros y Actualizaciones; P001), «Afiliados de la base» (vista nueva) y «Revisiones de la base» (P002 y P003). */
-const PILL={'Registrado':'p-info','Validado':'p-ok','Excluido':'p-bad','Utilizado':'p-neu','En validación':'p-warn','Concluida':'p-info','Enviada al M2.2':'p-ok','Pendiente de respuesta':'p-warn','Respondida':'p-ok','Terminada':'p-ok','En proceso':'p-warn','Conforme':'p-ok','No conforme':'p-bad','Cumple 120 aportes':'p-ok'};
+/* Versión de 8 verificaciones (14/12/2026): cada aporte registra 8 verificaciones dentro de las 6 validaciones, con uno o más motivos de exclusión.
+   ===================== Prototipo M2.1.2.3 · Registro y control de ingresos indebidos al SNP (matriz v21) =====================
+   Un solo formulario, «Base de aportes indebidos», dos opciones del menú: «Base de aportes indebidos» (pestañas Registros y Actualizaciones; P001), «Revisiones de la base de aportes indebidos» (P002 y P003) y «Afiliados al SPP con aportes indebidos» (consulta). */
+const PILL={'Registrado':'p-info','Validado':'p-ok','Excluido':'p-bad','Considerado para pensión':'p-neu','En validación':'p-warn','Concluida':'p-ok','Pendiente de respuesta':'p-warn','Respondida':'p-ok','Terminada':'p-ok','En proceso':'p-warn','Conforme':'p-ok','No conforme':'p-bad','Cumple 120 aportes':'p-ok'};
 const pill=e=>`<span class="pill ${PILL[e]||'p-neu'}">${esc(e)}</span>`;
-const mask=n=>'****'+String(n).slice(-4);
+const mask=n=>String(n);const tdoc=d=>String(d).length===9?'Carné de extranjería':'DNI';const gdoc=r=>r(12)===0?String(100000000+r(899999999)):String(40000000+r(9999999));
 const HOY='10/12/2027';
-const ESTADOS=['Registrado','Validado','Excluido','Utilizado'];
-const MOTIVOS=['Rectificado','Sin afiliación al SPP','No pendiente de pago en el SPP','Pagado por reprogramación','Identidad no coincide','Con pensión por derecho propio','Con proceso judicial','Con solicitud de traslado','No pagado o devuelto por la SUNAT'];
+const ESTADOS=['Registrado','Validado','Excluido','Considerado para pensión'];
+const MOTIVOS=['Rectificado','Sin afiliación al SPP','No pendiente de pago en el SPP','Identidad no coincide','No pagado a la SUNAT','Devuelto por la SUNAT','Con proceso judicial','Con pensión por derecho propio','Con solicitud de traslado'];
 
 /* ---------- datos ficticios (coherentes entre sí) ---------- */
 const mot0=()=>Object.fromEntries(MOTIVOS.map(m=>[m,0]));
-const S={op:'base',verEst:true,verEstRev:true,rf:{est:'',anio:''},rfa:{est:'',anio:''},tab:'reg',af:{doc:'',sit:'',rev:''},afa:{doc:'',sit:'',rev:''},apag:1,rows:[],avisos:[],f:{est:'',mot:'',rev:''},fa:{est:'',mot:'',rev:''},pag:1,revSel:null,
-  actualizaciones:[{n:1,corte:'02/01/2027',quien:'Carga inicial',per:1045118,reg:12981204,ret:null,inc:null,est:'Terminada',nota:'Carga de la base desde la BDI al arranque del SIIP, con la historia migrada'}],
+const S={afiDoc:{},op:'base',verEst:true,verVer:true,verEstRev:true,rf:{est:'',anio:''},rfa:{est:'',anio:''},tab:'reg',af:{doc:'',sit:'',rev:''},afa:{doc:'',sit:'',rev:''},apag:1,rows:[],avisos:[],f:{est:'',mot:'',rev:''},fa:{est:'',mot:'',rev:''},pag:1,revSel:null,
+  actualizaciones:[{n:1,corte:'02/01/2027',quien:'Carga inicial',per:1045118,reg:12981204,ret:null,inc:null,est:'Terminada',nota:'Carga inicial con el registro de control del área de recaudación (datos del aporte y marcas de la primera validación)'}],
   noEnviados:12378794,   /* registros «Registrado» que nunca se enviaron a validación */
   rect:0,                /* registros «Excluido» con el motivo «Rectificado» */
-  revisiones:[{id:'REV-2026-01',ref:'31/12/2027',ver:'—',ini:'—',fin:'—',per:3812,reg:602410,est:'Enviada al M2.2',envio:'Antes del SIIP',afiVal:3618,afi120:3402,migrada:true,
-    st:{Registrado:0,Validado:587916,Excluido:13174,Utilizado:1320},
-    mot:Object.assign(mot0(),{'Sin afiliación al SPP':1850,'No pendiente de pago en el SPP':1210,'Pagado por reprogramación':640,'Identidad no coincide':1020,'Con pensión por derecho propio':2870,'Con proceso judicial':380,'Con solicitud de traslado':1964,'No pagado o devuelto por la SUNAT':3240})}]};
+  revisiones:[{id:'REV-2026-01',ref:'31/12/2027',ver:'—',ini:'—',fin:'—',per:3812,reg:602410,est:'Concluida',envio:'Antes del SIIP',afiVal:3618,afi120:3402,migrada:true,
+    st:{Registrado:0,Validado:587916,Excluido:13174,'Considerado para pensión':1320},
+    mot:Object.assign(mot0(),{'Sin afiliación al SPP':2780,'No pendiente de pago en el SPP':1850,'Identidad no coincide':1020,'No pagado a la SUNAT':2010,'Devuelto por la SUNAT':1230,'Con proceso judicial':380,'Con pensión por derecho propio':2870,'Con solicitud de traslado':1964})}]};
 const COND=[
- ['El aporte se asocia a la persona por su tipo y número de documento; si el tipo de documento no coincide con certeza entre la SBS y la ONP, el aporte no entra.','Cruce por tipo y número de documento'],
- ['Solo entran los aportes que la ONP aceptó y registró en la cuenta individual del asegurado.','Declaraciones consistentes que generan cuenta individual'],
+ ['El aporte se asocia a la persona por su tipo y número de documento; si el tipo de documento no coincide con certeza entre la SBS y la ONP, o sus datos de identificación no coinciden entre ambas, el aporte no entra.','Cruce por tipo y número de documento'],
+ ['Solo entran los aportes que la ONP aceptó y registró en la cuenta individual del asegurado; no entran los que la ONP ya devolvió por la Ley N.° 30237.','Declaraciones consistentes que generan cuenta individual; tipo de aporte distinto de 4'],
  ['Solo entran los aportes con monto mayor a cero.','Monto del aporte declarado'],
  ['Se cuenta un aporte por persona, periodo y empleador; si el empleador declaró el mismo mes varias veces, vale la última declaración.','Última fecha de presentación; si empatan, mayor identificador'],
  ['No entran los aportes facultativos.','Tipo de afiliado «FI»'],
  ['Los aportes cuentan desde el mes siguiente al ingreso de la persona al SPP.','Fecha de ingreso al SPP'],
  ['Solo entran los periodos desde que la persona empezó a aportar al SPP.','Fecha del primer devengue'],
  ['No entran los aportes de regímenes especiales, como pesqueros y mineros.','Nueve códigos de tributo'],
- ['Solo entran personas con afiliación vigente al SPP; no entra quien regresó al SNP.','Situación distinta de «R»'],
+ ['Solo entran personas con afiliación vigente al SPP y sin baja del SPP; no entra quien regresó al SNP ni quien tiene baja.','Situación distinta de «R»; sin baja del SPP'],
  ['No entran los afiliados del origen de afiliación que excluye el área.','Origen «9»'],
  ['No entran los aportes transferidos o por transferir a las AFP por el D. Leg. 1275.','Tipo de aporte 3 y lista del área usuaria'],
  ['Solo entran los aportes que llegaron desde la SUNAT.','Campo «fuente»']];
 const VALS=[
- {k:'SBS',n:'Condición de afiliado y aporte pendiente de pago en el SPP',q:'SBS (oficio)',tipo:'oficio',mot:'No pendiente de pago en el SPP'},
+ {k:'SBS',n:'Condición de afiliado y aporte pendiente de pago en el SPP',q:'SBS (afiliación por interoperabilidad; pendiente de pago por oficio)',tipo:'oficio',mot:'No pendiente de pago en el SPP'},
  {k:'ID',n:'Identidad de la persona',q:'RENIEC / Migraciones',tipo:'identidad',mot:'Identidad no coincide'},
  {k:'SUN',n:'Aportes pagados y no devueltos',q:'SUNAT (oficio)',tipo:'oficio',mot:'No pagado o devuelto por la SUNAT'},
  {k:'JUD',n:'Sin proceso judicial asociado',q:'SIIP · Asuntos procesales (SP02)',tipo:'auto',mot:'Con proceso judicial'},
  {k:'PEN',n:'No ser pensionista por derecho propio del SNP',q:'SIIP · Reconocimiento de prestaciones',tipo:'auto',mot:'Con pensión por derecho propio'},
  {k:'TRA',n:'Sin solicitud de traslado al SNP',q:'SIIP · Aseguramiento',tipo:'auto',mot:'Con solicitud de traslado'}];
+/* Verificaciones de cada aporte (Informe N.° 000051-2026-DPR.GA, Anexo 01, y normas): una o más por validación */
+const VERIF=[
+ {v:'SBS',n:'Afiliado al SPP a la fecha que fija el analista',niv:'Persona',mot:'Sin afiliación al SPP',ref:'Val_afiliacion SPP',w:.45},
+ {v:'SBS',n:'Aporte pendiente de pago en el SPP (sin beneficio ni reprogramación)',niv:'Aporte',mot:'No pendiente de pago en el SPP',ref:'Val_pendiente_pago_AFP',w:.55},
+ {v:'ID',n:'Identidad conforme con el RENIEC o Migraciones',niv:'Persona',mot:'Identidad no coincide',ref:'Val_datos_ident_RENIEC',w:1},
+ {v:'SUN',n:'Aporte pagado a la SUNAT',niv:'Aporte',mot:'No pagado a la SUNAT',ref:'Val_pago_SNP',w:.62},
+ {v:'SUN',n:'Aporte no devuelto por la SUNAT',niv:'Aporte',mot:'Devuelto por la SUNAT',ref:'Val_mto_devuelto',w:.38},
+ {v:'JUD',n:'Sin proceso judicial por el aporte',niv:'Aporte',mot:'Con proceso judicial',ref:'Val_proc_judicial',w:1},
+ {v:'PEN',n:'No es pensionista por derecho propio del SNP',niv:'Persona',mot:'Con pensión por derecho propio',ref:'R.P.E. N.° 000087-2026-PE-ONP',w:1},
+ {v:'TRA',n:'Sin solicitud de traslado al SNP',niv:'Persona',mot:'Con solicitud de traslado',ref:'Val_registro_traslado',w:1}];
+const NV=VERIF.length;
 const OBS=[['40118823','María Elena Quispe de Rojas','María Elena Quispe Huamán',2],['41009876','Rosa Ccahuana Mendoza','Rosa Cahuana Mendoza',3]];
 const EMP=[['20100047218','Municipalidad Distrital de Santa Rosa'],['20131370645','Gobierno Regional de Huánuco'],['20455128307','Comercial Andina S.A.C.'],['20512345671','Transportes del Sur S.A.'],['20601234567','Servicios Generales Lima E.I.R.L.']];
 
@@ -360,7 +380,7 @@ const EMP=[['20100047218','Municipalidad Distrital de Santa Rosa'],['20131370645
 const enVal=()=>S.revisiones.find(r=>r.est==='En validación');
 const ultV=()=>S.actualizaciones.filter(v=>v.est==='Terminada').slice(-1)[0];
 const gen=()=>S.actualizaciones.find(v=>v.est==='En proceso');
-function totales(){const t={Registrado:S.noEnviados,Validado:0,Excluido:S.rect,Utilizado:0},m=mot0();m.Rectificado=S.rect;
+function totales(){const t={Registrado:S.noEnviados,Validado:0,Excluido:S.rect,'Considerado para pensión':0},m=mot0();m.Rectificado=S.rect;
   S.revisiones.forEach(r=>{ESTADOS.forEach(e=>t[e]+=r.st[e]);MOTIVOS.forEach(x=>m[x]+=r.mot[x])});return {t,m}}
 function contar(f){
   const src=f.rev?S.revisiones.find(r=>r.id===f.rev):null,{t,m}=src?{t:src.st,m:src.mot}:totales();
@@ -369,41 +389,46 @@ function contar(f){
 function filas(f,pag){const n=contar(f),out=[];let seed=pag*7+(f.est||'').length*13+(f.mot||'').length*5+(f.rev||'').length*3;
   const rnd=k=>{seed=(seed*16807+12345)%2147483647;return Math.floor(seed/7)%k};
   const desde=(pag-1)*10;for(let i=desde;i<Math.min(n,desde+10);i++){
-    let est=f.est;if(f.mot)est='Excluido';if(!est){const r=rnd(100);est=r<70?'Registrado':r<88?'Validado':r<97?'Excluido':'Utilizado'}
+    let est=f.est;if(f.mot)est='Excluido';if(!est){const r=rnd(100);est=r<70?'Registrado':r<88?'Validado':r<97?'Excluido':'Considerado para pensión'}
     let mot=est==='Excluido'?(f.mot||(S.rect&&rnd(3)===0?'Rectificado':MOTIVOS[1+rnd(8)])):'';let rev=f.rev;
     if(!f.est&&!f.mot&&!f.rev&&pag===1&&S.rect&&(i===1||i===4)){est='Excluido';mot='Rectificado'}
-    if(!f.est&&!f.mot&&!f.rev&&pag===1&&S.uti&&i===6){est='Utilizado';mot='';rev='REV-2026-01'}
+    if(!f.est&&!f.mot&&!f.rev&&pag===1&&S.uti&&i===6){est='Considerado para pensión';mot='';rev='REV-2026-01'}
     if(!rev){if(est==='Registrado')rev=enVal()&&rnd(10)===0?enVal().id:'—';else if(mot==='Rectificado')rev=(i%2===1)?'REV-2026-01':'—';else rev=S.revisiones[rnd(S.revisiones.length)].id;
       if(rev!=='—'&&mot!=='Rectificado'){const rr=S.revisiones.find(x=>x.id===rev);if(rr&&rr.st[est]===0)rev='REV-2026-01'}}
     const e=EMP[rnd(EMP.length)],y=2003+rnd(22),mm=1+rnd(12),per=String(mm).padStart(2,'0')+'/'+(y===2025&&mm>8?2024:y);
-    out.push({doc:String(40000000+rnd(9999999)),per,ruc:e[0],emp:e[1],est,mot,rev})}
+    let mots=[],ver=null;
+    if(est==='Excluido'&&mot!=='Rectificado'){mots=[mot];const k=rnd(3);for(let j=0;j<k;j++){const m=MOTIVOS[1+rnd(8)];if(!mots.includes(m))mots.push(m)}}
+    if(mot==='Rectificado')mots=['Rectificado'];
+    const conVer=est==='Validado'||est==='Considerado para pensión'||(est==='Excluido'&&(mot!=='Rectificado'||rev!=='—'));
+    if(conVer)ver=VERIF.map(x=>mots.includes(x.mot)?'No conforme':'Conforme');
+    out.push({doc:gdoc(rnd),per,ruc:e[0],emp:e[1],est,mot,mots,ver,rev})}
   return {n,rows:out}}
 
 /* ---------- descripciones visibles (sin respaldo completo en la matriz v19: ver informe al experto funcional) ---------- */
 const DESC={
  'Registrado':['El aporte cumple las condiciones de la base y aún no tiene resultado de validación.','Entra a la base en la carga inicial o como alta en una actualización; lo conserva mientras su revisión está «En validación».'],
  'Validado':['El aporte pasó las seis validaciones y cuenta para el requisito de 120 aportes.','Cuando el analista confirma el resultado de la revisión y la revisión queda «Concluida».'],
- 'Excluido':['El aporte salió de la base y no cuenta para la pensión; siempre lleva un motivo.','Cuando una actualización encuentra que el empleador corrigió ese aporte ante la SUNAT y pidió su devolución (motivo «Rectificado»), o cuando una validación no es conforme (el motivo dice cuál).'],
- 'Utilizado':['El aporte ya sirvió para otorgar una pensión.','Cuando el proceso M2.2 informa que lo usó; una rectificatoria posterior no lo cambia y el SIIP avisa al analista.']};
+ 'Excluido':['El aporte salió de la base y no cuenta para la pensión; lleva uno o más motivos, uno por cada verificación no conforme.','Cuando una actualización encuentra que el empleador corrigió ese aporte ante la SUNAT y pidió su devolución (motivo «Rectificado»), o cuando una validación no es conforme (el motivo dice cuál).'],
+ 'Considerado para pensión':['El proceso M2.2 consideró el aporte para otorgar una pensión.','Cuando el proceso M2.2 lo registra en la base compartida, con su usuario, rol, fecha y hora; una rectificatoria posterior no lo cambia y el SIIP avisa al analista.']};
 const REGLAS_ACT=[
  ['Una declaración rectificatoria es la corrección que el empleador presenta ante la SUNAT sobre un aporte que ya declaró, para pedir su devolución; el SIIP la identifica en la información que envía la SUNAT.','RN-016 · referencia actual: estado del aporte 5 u 8'],
  ['Si el empleador declaró el mismo periodo más de una vez, vale la última declaración.','RN-007'],
  ['El aporte que una rectificatoria retira queda «Excluido» con el motivo «Rectificado».','RN-017'],
  ['El aporte o la persona que no estaba en la base y cumple las condiciones (alta) queda «Registrado».','RN-017'],
- ['Cada registro que cambia guarda la fecha de corte de la actualización.','RN-017'],
- ['Un aporte «Utilizado» no cambia por una rectificatoria: conserva su estado y el SIIP avisa al analista.','RN-018'],
+ ['Cada registro que cambia guarda en su historial la fecha de corte de la actualización.','RF-006'],
+ ['Un aporte «Considerado para pensión» no cambia por una rectificatoria: conserva su estado y el SIIP avisa al analista.','RN-018, RF-007 y RF-008'],
  ['No se actualiza la base mientras haya una revisión «En validación».','RN-021'],
- ['La actualización corre en segundo plano y el SIIP avisa al analista cuando termina, con la fecha de corte y las cantidades.','RF-001 y RF-002']];
+ ['La actualización corre en segundo plano y el SIIP avisa al analista cuando termina, con la fecha de corte y las cantidades.','RF-001 a RF-003']];
 
 /* ---------- armazón ---------- */
-const MENU=[{g:'Aportes indebidos (Ley N.° 32123)',ic:'layers',it:[['base','Base de aportes indebidos'],['afi','Afiliados de la base'],['rev','Revisiones de la base']]}];
+const MENU=[{g:'Aportes indebidos (Ley N.° 32123)',ic:'layers',it:[['base','Base de aportes indebidos'],['rev','Revisiones de la base de aportes indebidos'],['afi','Afiliados al SPP con aportes indebidos']]}];
 function menu(){$('#menu').innerHTML=MENU.map(g=>`<button class="grp">${ic(g.ic)}${esc(g.g)}${ic('down','')}</button><div class="sub">${g.it.map(([v,t])=>`<button class="lnk ${S.op===v?'on':''}" data-go="${v}">${esc(t)}</button>`).join('')}</div>`).join('');
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.op=b.dataset.go;render()})}
-function crumb(){$('#crumb').innerHTML=`<a href="#">${ic('home')}Inicio</a>&gt;<a href="#">Aportes indebidos (Ley N.° 32123)</a>&gt;<span>${({base:'Base de aportes indebidos',afi:'Afiliados de la base',rev:'Revisiones de la base'})[S.op]}</span>`}
-const TRZ={reg:'Prototipo P001 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos',
- afi:'Prototipo P002 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos (consulta por afiliado)',
- act:'Prototipo P001 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos',
- rev:'Prototipo P003 · <b>HU-M2.1.2.3-002</b> Selección de los afiliados para realizar las validaciones · Prototipo P004 · <b>HU-M2.1.2.3-003</b> a <b>008</b> Validaciones de la revisión · <b>HU-M2.1.2.3-009</b> Consolidación del resultado de la revisión y envío al M2.2'};
+function crumb(){$('#crumb').innerHTML=`<a href="#">${ic('home')}Inicio</a>&gt;<a href="#">Aportes indebidos (Ley N.° 32123)</a>&gt;<span>${({base:'Base de aportes indebidos',afi:'Afiliados al SPP con aportes indebidos',rev:'Revisiones de la base de aportes indebidos'})[S.op]}</span>`}
+const TRZ={reg:'Prototipo P001 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos · <b>HU-M2.1.2.3-002</b> Consulta de la base de aportes indebidos y de los afiliados',
+ afi:'Prototipo P002 · <b>HU-M2.1.2.3-002</b> Consulta de la base de aportes indebidos y de los afiliados',
+ act:'Prototipo P001 · <b>HU-M2.1.2.3-001</b> Actualización de la base de aportes indebidos · <b>HU-M2.1.2.3-002</b> Consulta de la base de aportes indebidos y de los afiliados',
+ rev:'Prototipo P003 · <b>HU-M2.1.2.3-003</b> Selección de los afiliados para realizar las validaciones · Prototipo P004 · <b>HU-M2.1.2.3-004</b> a <b>009</b> Validaciones de la revisión · <b>HU-M2.1.2.3-010</b> Consolidación del resultado de la revisión'};
 const demo=b=>`<div class="demo"><div class="leg"><b>Simulación (no forma parte del SIIP)</b><span><i style="border:2px solid var(--pri)"></i>Acción del usuario</span><span><i style="border:2px dashed var(--sim)"></i>Simulación automática</span><span><i style="border:2px dashed var(--alt)"></i>Caso alternativo</span></div><div style="display:flex;gap:8px;flex-wrap:wrap">${b}</div></div>`;
 function avisos(){$('#bellN').textContent=S.avisos.length;$('#bellN').hidden=!S.avisos.length;$('#bellPop').innerHTML='<h4>Avisos · DGP.SAG</h4>'+(S.avisos.map(x=>`<div class="it"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div>`).join('')||'<div class="it">Sin avisos nuevos.</div>')}
 function modal(t,body,acc,fn){$('#modal').innerHTML=`<div class="modal" role="dialog"><div class="mh"><h3>${t}</h3><button class="ico-act" id="mx">${ic('x')}</button></div><div class="mb">${body}</div><div class="mf"><button class="btn" id="mc">Cancelar</button><button class="btn pri" id="mo">${acc}</button></div></div>`;$('#modal').hidden=false;$('#mx').onclick=$('#mc').onclick=()=>$('#modal').hidden=true;$('#mo').onclick=()=>{$('#modal').hidden=true;fn()}}
@@ -414,12 +439,12 @@ const avisoAct=g=>`<div class="msg info">${ic('info')}<div><b>Se está actualiza
 function render(){menu();crumb();
   const r=enVal(),g=gen();
   if(S.op==='rev'){
-    $('#view').innerHTML=`<div class="ptitle"><div><h1>Revisiones de la base</h1><div class="traza">${TRZ.rev}</div></div>
+    $('#view').innerHTML=`<div class="ptitle"><div><h1>Revisiones de la base de aportes indebidos</h1><div class="traza">${TRZ.rev}</div></div>
       <div class="acts"><button class="btn pri" id="bIni" ${g||r?'disabled':''}>${ic('bolt')}Iniciar revisión</button></div></div>
       ${r?avisoRev(r):''}${g?avisoAct(g):''}<div class="tabwrap">${tRev()}</div>`;
     $('#bIni').onclick=()=>iniciar(false);bRev();
   }else if(S.op==='afi'){
-    $('#view').innerHTML=`<div class="ptitle"><div><h1>Afiliados de la base</h1><div class="traza">${TRZ.afi}</div></div></div>
+    $('#view').innerHTML=`<div class="ptitle"><div><h1>Afiliados al SPP con aportes indebidos</h1><div class="traza">${TRZ.afi}</div></div></div>
       ${r?avisoRev(r):''}${g?avisoAct(g):''}<div class="tabwrap">${tAfi()}</div>`;
     bAfi();
   }else{
@@ -436,28 +461,38 @@ function render(){menu();crumb();
   avisos()}
 
 /* ---------- Base · pestaña Registros (P001-1) ---------- */
+/* Ayudas en ventana (P001 y P003) */
+const AY={est:['Qué significa cada estado de un aporte de la base',()=>`<table><thead><tr><th class="c">Estado</th><th>Qué significa</th><th>Cuándo lo toma</th></tr></thead><tbody>
+  ${ESTADOS.map(e=>`<tr><td class="c">${pill(e)}</td><td class="wrap">${esc(DESC[e][0])}</td><td class="wrap">${esc(DESC[e][1])}</td></tr>`).join('')}</tbody></table>`],ver:[`Verificaciones que se registran en cada aporte · ${NV} verificaciones en 6 validaciones`,()=>`<table><thead><tr><th>Validación</th><th>Verificación</th><th class="c">Se verifica por</th><th>Motivo de exclusión si no es conforme</th><th>Referencia actual</th></tr></thead><tbody>
+  ${VERIF.map(x=>`<tr><td class="wrap">${esc(VALS.find(v=>v.k===x.v).q)}</td><td class="wrap"><b>${esc(x.n)}</b></td><td class="c">${x.niv==='Persona'?'<span class="pill p-info">Persona</span>':'<span class="pill p-neu">Aporte</span>'}</td><td class="wrap">${esc(x.mot)}</td><td><small style="color:var(--muted)">${esc(x.ref)}</small></td></tr>`).join('')}</tbody></table>`],rev:['Qué significa cada estado de una revisión',()=>`<table><thead><tr><th class="c">Estado</th><th>Qué significa</th><th>Cuándo lo toma</th></tr></thead><tbody>
+  ${EST_REV.map(e=>`<tr><td class="c">${pill(e)}</td><td class="wrap">${esc(DESC_REV[e][0])}</td><td class="wrap">${esc(DESC_REV[e][1])}</td></tr>`).join('')}</tbody></table>`]};
+function ayuda(k){const a=AY[k];$('#modal').innerHTML=`<div class="modal" role="dialog" style="max-width:1080px;width:92vw"><div class="mh"><h3>${a[0]}</h3><button class="ico-act" id="mx">${ic('x')}</button></div><div class="mb" style="padding:0;max-height:70vh;overflow:auto">${a[1]()}</div><div class="mf"><button class="btn pri" id="mo">Cerrar</button></div></div>`;$('#modal').hidden=false;$('#mx').onclick=$('#mo').onclick=()=>$('#modal').hidden=true}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ayuda]');if(b)ayuda(b.dataset.ayuda)});
 const tablaEstados=()=>`<details class="card cond" ${S.verEst?'open':''} id="dEst"><summary class="card-h">${ic('info')}Qué significa cada estado de un aporte de la base</summary><div class="card-b" style="padding:0">
   <table><thead><tr><th class="c">Estado</th><th>Qué significa</th><th>Cuándo lo toma</th></tr></thead><tbody>
   ${ESTADOS.map(e=>`<tr><td class="c">${pill(e)}</td><td class="wrap">${esc(DESC[e][0])}</td><td class="wrap">${esc(DESC[e][1])}</td></tr>`).join('')}</tbody></table></div></details>`;
+const tablaVerif=()=>`<details class="card cond" ${S.verVer?'open':''} id="dVer"><summary class="card-h">${ic('check')}Verificaciones que se registran en cada aporte · ${NV} verificaciones en 6 validaciones</summary><div class="card-b" style="padding:0">
+  <table><thead><tr><th>Validación</th><th>Verificación</th><th class="c">Se verifica por</th><th>Motivo de exclusión si no es conforme</th><th>Referencia actual</th></tr></thead><tbody>
+  ${VERIF.map(x=>`<tr><td class="wrap">${esc(VALS.find(v=>v.k===x.v).q)}</td><td class="wrap"><b>${esc(x.n)}</b></td><td class="c">${x.niv==='Persona'?'<span class="pill p-info">Persona</span>':'<span class="pill p-neu">Aporte</span>'}</td><td class="wrap">${esc(x.mot)}</td><td><small style="color:var(--muted)">${esc(x.ref)}</small></td></tr>`).join('')}</tbody></table>
+  <div class="traza" style="padding:10px 16px;margin:0">Una verificación de la persona se registra con el mismo resultado en todos sus aportes de la revisión. Un aporte queda «Excluido» si al menos una verificación no es conforme, con un motivo por cada verificación no conforme.</div></div></details>`;
 function tReg(){const {t}=totales(),f=S.fa,{n,rows}=filas(f,S.pag),pags=Math.max(1,Math.ceil(n/10));S.rows=rows;
   const kpi=e=>`<button class="kpi ${f.est===e&&!f.mot&&!f.rev?'on':''} ${e==='Excluido'?'k-bad':e==='Validado'?'k-ok':''}" data-k="${e}"><span>${e}</span><strong>${fmt(t[e])}</strong><small>${esc(DESC[e][0])}</small></button>`;
-  return `<div class="kpis">${ESTADOS.map(kpi).join('')}</div>
-  ${tablaEstados()}
+  return `<div class="ayudas"><button class="btn" data-ayuda="est">${ic('info')}Qué significa cada estado</button><button class="btn" data-ayuda="ver">${ic('check')}Verificaciones de cada aporte</button></div><div class="kpis">${ESTADOS.map(kpi).join('')}</div>
   <div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b">
     <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       ${sel('fEst','Estado',ESTADOS,S.f.est,'Todos los estados')}${sel('fMot','Motivo de exclusión',MOTIVOS,S.f.mot,'Todos los motivos')}${sel('fRev','Revisión',S.revisiones.map(r=>r.id),S.f.rev,'Todas las revisiones')}</div>
     <div class="actions"><button class="btn" id="bLim">Limpiar</button><button class="btn pri" id="bBus">${ic('search')}Buscar</button></div></div></div>
-  <div class="tbl-top"><h2 class="sec">Registros de la base</h2><span class="cnt">${fmt(n)} registros encontrados</span></div>
-  ${n?`<div class="tw"><table><thead><tr><th>Persona</th><th>Periodo</th><th>Empleador</th><th class="c">Estado</th><th>Motivo de exclusión</th><th>Revisión</th><th class="c">Historial</th></tr></thead><tbody>
-  ${rows.map((x,i)=>`<tr><td>DNI ${mask(x.doc)}</td><td>${x.per}</td><td><b>${x.ruc}</b><br><small style="color:var(--muted)">${esc(x.emp)}</small></td><td class="c">${pill(x.est)}</td><td>${x.mot?esc(x.mot):'—'}</td><td>${x.rev}</td><td class="c"><button class="ico-act" data-h="${i}" aria-label="Ver el historial del aporte">${ic('eye')}</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="tbl-top"><h2 class="sec">Registros de la base</h2><span class="cnt">${fmt(n)} ${n===1?'registro encontrado':'registros encontrados'}</span></div>
+  ${n?`<div class="tw"><table><thead><tr><th>Tipo de documento</th><th>Número del documento del afiliado</th><th>Periodo</th><th>Empleador</th><th class="c">Estado</th><th>Motivos de exclusión</th><th class="c">Verificaciones conformes</th><th>Revisión</th><th class="c">Historial</th></tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr><td>${tdoc(x.doc)}</td><td>${mask(x.doc)}</td><td>${x.per}</td><td><b>${x.ruc}</b><br><small style="color:var(--muted)">${esc(x.emp)}</small></td><td class="c">${pill(x.est)}</td><td class="wrap" style="min-width:200px">${x.mots.length?x.mots.map(esc).join('<br>'):'—'}</td><td class="c">${x.ver?`<b>${x.ver.filter(v=>v==='Conforme').length}</b> de ${NV}`:(x.rev!=='—'&&x.est==='Registrado'?'En validación':'—')}</td><td>${x.rev}</td><td class="c"><button class="ico-act" data-h="${i}" aria-label="Ver el detalle del aporte">${ic('eye')}</button></td></tr>`).join('')}</tbody></table></div>
   <div class="pager"><span>Mostrando ${fmt((S.pag-1)*10+1)}-${fmt(Math.min(n,S.pag*10))} de ${fmt(n)} registros</span><div class="pages"><button data-p="${S.pag-1}" ${S.pag<2?'disabled':''}>‹</button>${[1,2,3].filter(p=>p<=pags).map(p=>`<button class="${p===S.pag?'on':''}" data-p="${p}">${p}</button>`).join('')}${pags>3?`<button disabled>…</button><button data-p="${pags}" class="${S.pag===pags?'on':''}">${fmt(pags)}</button>`:''}<button data-p="${S.pag+1}" ${S.pag>=pags?'disabled':''}>›</button></div></div>`
   :`<div class="empty">${ic('inbox')}<b>Ningún registro cumple el filtro</b>Cambie el estado, el motivo de exclusión o la revisión y vuelva a buscar.</div>`}
-  ${demo(`<button class="btn sm sim" id="sUti" title="Actividad 10 · HU-M2.1.2.3-010: el SIIP lo hace solo, a demanda, cada vez que el proceso M2.2 informa los aportes usados en una pensión">Recibir aviso del M2.2: 130 aportes utilizados en una pensión</button>`)}`}
+  ${demo(`<button class="btn sm sim" id="sUti" title="Lo registra el proceso M2.2 en la base compartida, fuera de este MFD">Simular que el proceso M2.2 considera 130 aportes para una pensión</button>`)}`}
 function bReg(){
-  $('#sUti').onclick=()=>{const r=S.revisiones.find(x=>x.id==='REV-2026-01');r.st.Validado-=130;r.st.Utilizado+=130;S.uti=(S.uti||0)+1;
-    S.avisos.unshift({t:'Aportes utilizados registrados',d:`Aviso del proceso M2.2 · DNI ****4417 · 130 aportes «Utilizado» en la pensión PEN-2027-004512 · ${HOY}`});
-    toast('El SIIP registró 130 aportes «Utilizado» informados por el proceso M2.2.');render()};
-  $('#dEst').ontoggle=e=>S.verEst=e.target.open;
+  $('#sUti').onclick=()=>{const r=S.revisiones.find(x=>x.id==='REV-2026-01');r.st.Validado-=130;r.st['Considerado para pensión']+=130;S.uti=(S.uti||0)+1;
+    S.avisos.unshift({t:'Aportes considerados para pensión',d:`Proceso M2.2 · usuario del M2.2 (calificador de pensiones) · DNI ****4417 · 130 aportes «Considerado para pensión» en la pensión PEN-2027-004512 · ${HOY} 10:42`});
+    toast('El proceso M2.2 dejó 130 aportes «Considerado para pensión» en la base compartida.');render()};
+  
   ['fEst','fMot','fRev'].forEach(id=>$('#'+id).onchange=e=>{S.f[{fEst:'est',fMot:'mot',fRev:'rev'}[id]]=e.target.value;e.target.classList.toggle('vacio',!e.target.value)});
   $('#bBus').onclick=()=>{S.fa={...S.f};S.pag=1;render()};
   $('#bLim').onclick=()=>{S.f={est:'',mot:'',rev:''};S.fa={...S.f};S.pag=1;render()};
@@ -470,13 +505,14 @@ const SIT=['Sin enviar a validación','En validación','Cumple 120 aportes «Val
 function resumenAfi(){const env=S.revisiones.reduce((a,r)=>a+r.per,0),c120=S.revisiones.reduce((a,r)=>a+(r.afi120||0),0),m22=S.revisiones.reduce((a,r)=>a+(r.envio!=='—'?r.afiVal||0:0),0);
   return {base:ultV().per,env,c120,m22}}
 function contarAfi(f){const r=f.rev?S.revisiones.find(x=>x.id===f.rev):null,R=resumenAfi();
-  if(f.doc)return 1;
+  if(f.doc)return S.afiDoc[f.doc]?1:0;
   const de=x=>({'Sin enviar a validación':0,'En validación':x.est==='En validación'?x.per:0,'Cumple 120 aportes «Validado»':x.afi120||0,'No cumple 120 aportes «Validado»':x.est!=='En validación'?x.per-(x.afi120||0):0});
   if(r)return f.sit?de(r)[f.sit]:r.per;
   if(f.sit==='Sin enviar a validación')return R.base-R.env;
   if(f.sit)return S.revisiones.reduce((a,x)=>a+de(x)[f.sit],0);
   return R.base}
-function filasAfi(f,pag){const n=contarAfi(f),out=[];let seed=pag*11+(f.sit||'').length*7+(f.rev||'').length*3+(f.doc||'').length;
+function filasAfi(f,pag){const n=contarAfi(f),out=[];
+  if(f.doc)return {n,rows:n?[S.afiDoc[f.doc]]:[]};let seed=pag*11+(f.sit||'').length*7+(f.rev||'').length*3+(f.doc||'').length;
   const rnd=k=>{seed=(seed*16807+12345)%2147483647;return Math.floor(seed/7)%k};
   for(let i=(pag-1)*10;i<Math.min(n,(pag-1)*10+10);i++){
     let sit=f.sit;const revs=S.revisiones.filter(x=>!f.rev||x.id===f.rev);
@@ -490,19 +526,20 @@ function filasAfi(f,pag){const n=contarAfi(f),out=[];let seed=pag*11+(f.sit||'')
     else{tot=120+rnd(150);exc=tot-60-rnd(55)}
     const val=sit===SIT[2]||sit===SIT[3]?tot-exc-uti:0,reg=sit===SIT[0]||sit===SIT[1]?tot-exc:0;
     const env=rev&&rev.envio!=='—'&&val>0?rev.envio:'—';
-    out.push({doc:f.doc||String(40000000+rnd(9999999)),tot,reg,val,exc,uti,sit,rev:rev?rev.id:'—',env})}
+    let motA='';if(exc>0){if(sit===SIT[0])motA=`Rectificado (${exc})`;else{const MA=VERIF.filter(z=>z.niv==='Aporte').map(z=>z.mot),m1=MA[rnd(MA.length)],m2=MA[rnd(MA.length)],a1=Math.max(1,Math.ceil(exc*0.7));motA=m1===m2||exc<2?`${m1} (${exc})`:`${m1} (${a1})<br>${m2} (${Math.max(1,exc-a1+rnd(2))})`}}
+    {const a={doc:gdoc(rnd),tot,reg,val,exc,uti,sit,rev:rev?rev.id:'—',env,motA};S.afiDoc[a.doc]=S.afiDoc[a.doc]||a;out.push(S.afiDoc[a.doc])}}
   return {n,rows:out}}
 function tAfi(){const R=resumenAfi(),f=S.afa,{n,rows}=filasAfi(f,S.apag),pags=Math.max(1,Math.ceil(n/10));
   const k=(l,v,nota,c='')=>`<div class="kpi ${c}" style="cursor:default"><span>${l}</span><strong>${fmt(v)}</strong><small>${nota}</small></div>`;
-  return `<div class="kpis">${k('Afiliados en la base',R.base,'Personas con al menos un aporte en la base')}${k('Enviados a validación',R.env,'En todas las revisiones; un afiliado se envía una sola vez')}${k('Con 120 aportes «Validado» o más',R.c120,'Cumplen el requisito de aportes','k-ok')}${k('Enviados al proceso M2.2',R.m22,'Afiliados con aportes «Validado» ya enviados')}</div>
+  return `<div class="kpis">${k('Afiliados en la base',R.base,'Personas con al menos un aporte en la base')}${k('Enviados a validación',R.env,'En todas las revisiones; un afiliado se envía una sola vez')}${k('Con 120 aportes «Validado» o más',R.c120,'Cumplen el requisito de aportes','k-ok')}</div>
   <div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b">
     <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-      <div class="fld"><label for="aDoc">Documento de identidad</label><input class="inp" id="aDoc" placeholder="Ejem.: 40118823" value="${esc(S.af.doc)}"></div>
+      <div class="fld"><label for="aDoc">Número del documento del afiliado</label><input class="inp" id="aDoc" placeholder="Ejem.: 40118823" value="${esc(S.af.doc)}"></div>
       ${sel('aSit','Situación del afiliado',SIT,S.af.sit,'Todas las situaciones')}${sel('aRev','Revisión',S.revisiones.map(r=>r.id),S.af.rev,'Todas las revisiones')}</div>
     <div class="actions"><button class="btn" id="aLim">Limpiar</button><button class="btn pri" id="aBus">${ic('search')}Buscar</button></div></div></div>
-  <div class="tbl-top"><h2 class="sec">Afiliados de la base</h2><span class="cnt">${fmt(n)} afiliados encontrados</span></div>
-  ${n?`<div class="tw"><table><thead><tr><th>Afiliado</th><th class="n">Aportes en la base</th><th class="n">Registrado</th><th class="n">Validado</th><th class="n">Excluido</th><th class="n">Utilizado</th><th>Situación</th><th>Revisión</th><th>Envío al M2.2</th></tr></thead><tbody>
-  ${rows.map(x=>`<tr><td>DNI ${mask(x.doc)}</td><td class="n"><b>${fmt(x.tot)}</b></td><td class="n">${fmt(x.reg)}</td><td class="n">${fmt(x.val)}</td><td class="n">${fmt(x.exc)}</td><td class="n">${fmt(x.uti)}</td><td>${x.sit===SIT[2]?pill('Cumple 120 aportes'):x.sit===SIT[3]?'<span class="pill p-neu">No cumple 120 aportes</span>':x.sit===SIT[1]?pill('En validación'):'<span class="pill p-info">Sin enviar</span>'}</td><td>${x.rev}</td><td>${x.env}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tbl-top"><h2 class="sec">Afiliados al SPP con aportes indebidos</h2><span class="cnt">${fmt(n)} ${n===1?'afiliado encontrado':'afiliados encontrados'}</span></div>
+  ${n?`<div class="tw"><table><thead><tr><th>Tipo de documento</th><th>Número del documento del afiliado</th><th class="n">Aportes en la base</th><th class="n">Registrado</th><th class="n">Validado</th><th class="n">Excluido</th><th>Motivos de exclusión (aportes)</th><th class="n">Considerado para pensión</th><th>Situación</th><th>Revisión</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>${tdoc(x.doc)}</td><td>${mask(x.doc)}</td><td class="n"><b>${fmt(x.tot)}</b></td><td class="n">${fmt(x.reg)}</td><td class="n">${fmt(x.val)}</td><td class="n">${fmt(x.exc)}</td><td class="wrap" style="font-size:12.5px;min-width:190px">${x.motA||'—'}</td><td class="n">${fmt(x.uti)}</td><td>${x.sit===SIT[2]?pill('Cumple 120 aportes'):x.sit===SIT[3]?'<span class="pill p-neu">No cumple 120 aportes</span>':x.sit===SIT[1]?pill('En validación'):'<span class="pill p-info">Sin enviar</span>'}</td><td>${x.rev}</td></tr>`).join('')}</tbody></table></div>
   <div class="pager"><span>Mostrando ${fmt((S.apag-1)*10+1)}-${fmt(Math.min(n,S.apag*10))} de ${fmt(n)} afiliados</span><div class="pages"><button data-ap="${S.apag-1}" ${S.apag<2?'disabled':''}>‹</button>${[1,2,3].filter(p=>p<=pags).map(p=>`<button class="${p===S.apag?'on':''}" data-ap="${p}">${p}</button>`).join('')}${pags>3?`<button disabled>…</button><button data-ap="${pags}" class="${S.apag===pags?'on':''}">${fmt(pags)}</button>`:''}<button data-ap="${S.apag+1}" ${S.apag>=pags?'disabled':''}>›</button></div></div>`
   :`<div class="empty">${ic('inbox')}<b>Ningún afiliado cumple el filtro</b>Cambie la situación o la revisión y vuelva a buscar.</div>`}`}
 function bAfi(){
@@ -527,43 +564,40 @@ function tAct(){const g=gen();
 function bAct(){
   $('#sFin').onclick=()=>{const v=gen();Object.assign(v,{per:1045230,reg:12982034,ret:1245,inc:830,est:'Terminada',nota:'1 245 aportes retirados por rectificatoria y 830 altas, incluida 1 persona que no estaba en la base'});
     S.rect+=1245;S.noEnviados+=830-1245;
-    S.avisos.unshift({t:'Base actualizada',d:`Corte ${v.corte} · ${fmt(v.per)} personas · ${fmt(v.reg)} registros · ${fmt(v.ret)} retirados · ${fmt(v.inc)} incorporados`},{t:'Rectificatoria sobre un aporte «Utilizado»',d:'DNI ****8733 · periodo 04/2011 · el registro conserva «Utilizado»'});
+    S.avisos.unshift({t:'Base actualizada',d:`Corte ${v.corte} · ${fmt(v.per)} personas · ${fmt(v.reg)} registros · ${fmt(v.ret)} retirados · ${fmt(v.inc)} incorporados`},{t:'Rectificatoria sobre un aporte «Considerado para pensión»',d:'DNI ****8733 · periodo 04/2011 · el registro conserva «Considerado para pensión»'});
     toast(`La base quedó actualizada al ${v.corte}.`);render()}}
 function generar(){const u=ultV();modal('Actualizar la base de aportes indebidos',`<div class="msg info">${ic('info')}<div>El SIIP tomará de la BDI los aportes posteriores al corte del ${u.corte} y aplicará las 12 condiciones de la base y los cambios de la actualización:</div></div>
   <ul class="olc" style="padding-left:16px">${REGLAS_ACT.slice(2,6).map(([t])=>`<li>${esc(t)}</li>`).join('')}</ul>
   <p class="traza">La actualización corre en segundo plano. Mientras tanto no se puede iniciar una revisión. El detalle de las condiciones está en la pestaña «Actualizaciones».</p>`,'Actualizar',()=>{
-  S.actualizaciones.push({n:u.n+1,corte:HOY,quien:'Analista de recaudación',per:null,reg:null,ret:null,inc:null,est:'En proceso',nota:'—'});S.tab='act';toast('Se inició la actualización de la base.');render()})}
+  S.actualizaciones.push({n:u.n+1,corte:HOY,quien:'Analista de operaciones de aportes',per:null,reg:null,ret:null,inc:null,est:'En proceso',nota:'—'});S.tab='act';toast('Se inició la actualización de la base.');render()})}
 
 /* ---------- Revisiones (P002 y P003) ---------- */
 function iniciar(vacio){const u=ultV();if(enVal()||gen())return;
   modal('Iniciar revisión',`<div class="fld"><label for="fref">Fecha de referencia de la edad</label><input class="inp" id="fref" value="31/12/2028"></div>
   <div class="msg info" style="margin-top:11px">${ic('info')}<div>El SIIP usará la base con corte al ${u.corte} y seleccionará a las personas con 120 aportes o más hasta el 05/09/2025, que tienen 65 años o más a esta fecha y que no se enviaron antes. Al terminar la selección empiezan las validaciones.</div></div>`,'Iniciar',()=>{
     const ref=($('#fref')||{}).value||'31/12/2028',id='REV-2027-01',f=vacio?[u.per,14802,4427,0]:[u.per,14802,4427,612],reg=vacio?0:108240;
-    const rv={id,ref,ver:u.corte,ini:HOY,fin:vacio?HOY:'—',per:f[3],reg,est:vacio?'Concluida':'En validación',envio:'—',sel:f,st:{Registrado:reg,Validado:0,Excluido:0,Utilizado:0},mot:mot0()};
+    const rv={id,ref,ver:u.corte,ini:HOY,fin:vacio?HOY:'—',per:f[3],reg,est:vacio?'Concluida':'En validación',envio:'—',sel:f,st:{Registrado:reg,Validado:0,Excluido:0,'Considerado para pensión':0},mot:mot0()};
     S.noEnviados-=reg;rv.v={};VALS.forEach(v=>rv.v[v.k]={est:'Pendiente de respuesta',ok:0,no:0,paso:0});
     if(!vacio){const no={PEN:96,JUD:12,TRA:180};for(const k in no)Object.assign(rv.v[k],{est:'Respondida',no:no[k],ok:reg-no[k]});rv.v.ID.obs=OBS.map(o=>({d:o[0],s:o[1],r:o[2],res:o[3],dec:null}))}
     else S.avisos.unshift({t:'Revisión concluida sin validaciones',d:`${id} · ninguna persona cumple las condiciones`});
     S.revisiones.unshift(rv);S.revSel=id;S.op='rev';
     toast(vacio?'La revisión quedó «Concluida» sin validaciones.':`Revisión iniciada: ${fmt(f[3])} personas y ${fmt(reg)} registros.`);render()})}
-const EST_REV=['En validación','Concluida','Enviada al M2.2'];
+const EST_REV=['En validación','Concluida'];
 const DESC_REV={
  'En validación':['La revisión seleccionó a las personas y espera las seis validaciones.','Desde que el analista inicia la revisión hasta que confirma el resultado. Mientras exista, no se actualiza la base ni se inicia otra revisión.'],
- 'Concluida':['El analista confirmó el resultado: cada aporte quedó «Validado» o «Excluido». Falta enviarla al M2.2.','Cuando el analista confirma el resultado; o cuando ninguna persona cumple las condiciones de selección (no hay nada que enviar).'],
- 'Enviada al M2.2':['Los aportes «Validado» de la revisión se enviaron al proceso M2.2 - Gestión de cuentas individuales de afiliados.','Cuando el analista confirma el envío al M2.2; queda la fecha del envío.']};
+ 'Concluida':['El analista confirmó el resultado: cada aporte quedó «Validado» o «Excluido». Sus aportes «Validado» quedan disponibles para el proceso M2.2 en la base compartida.','Cuando el analista confirma el resultado; o cuando ninguna persona cumple las condiciones de selección (no hay aportes «Validado»).']};
 function revFiltradas(){const f=S.rfa;return S.revisiones.filter(x=>(!f.est||x.est===f.est)&&(!f.anio||x.id.slice(4,8)===f.anio))}
 function tRev(){const r=S.revisiones.find(x=>x.id===S.revSel)||enVal(),L=revFiltradas(),anios=[...new Set(S.revisiones.map(x=>x.id.slice(4,8)))].sort().reverse();
-  return `<details class="card cond" ${S.verEstRev?'open':''} id="dEstRev"><summary class="card-h">${ic('info')}Qué significa cada estado de una revisión</summary><div class="card-b" style="padding:0">
-  <table><thead><tr><th class="c">Estado</th><th>Qué significa</th><th>Cuándo lo toma</th></tr></thead><tbody>
-  ${EST_REV.map(e=>`<tr><td class="c">${pill(e)}</td><td class="wrap">${esc(DESC_REV[e][0])}</td><td class="wrap">${esc(DESC_REV[e][1])}</td></tr>`).join('')}</tbody></table></div></details>
+  return `<div class="ayudas"><button class="btn" data-ayuda="rev">${ic('info')}Qué significa cada estado de una revisión</button></div>
   <div class="card"><div class="card-h">${ic('filter')}Filtros de búsqueda</div><div class="card-b">
     <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">${sel('rEst','Estado de la revisión',EST_REV,S.rf.est,'Todos los estados')}${sel('rAnio','Año de la revisión',anios,S.rf.anio,'Todos los años')}</div>
     <div class="actions"><button class="btn" id="rLim">Limpiar</button><button class="btn pri" id="rBus">${ic('search')}Buscar</button></div></div></div>
-  <div class="tbl-top"><h2 class="sec">Revisiones</h2><span class="cnt">${L.length} revisiones encontradas</span></div>
-  ${L.length?`<div class="tw"><table class="t-rev"><thead><tr><th>Revisión</th><th>Fecha de referencia de la edad</th><th>Corte de la base</th><th>Inicio</th><th>Conclusión</th><th class="n">Afiliados enviados a validación</th><th class="n">Registros enviados a validación</th><th class="n">Afiliados con 120 aportes «Validado»</th><th class="n">Afiliados enviados al M2.2</th><th>Fecha de envío al M2.2</th><th class="c">Estado</th><th class="c">Ver</th></tr></thead><tbody>
-  ${L.map(x=>`<tr class="${x.id===(r&&r.id)?'sel':''}"><td><b>${x.id}</b>${x.migrada?'<br><small style="color:var(--muted)">Migrada</small>':''}</td><td>${x.ref}</td><td>${x.ver}</td><td>${x.ini}</td><td>${x.fin}</td><td class="n">${fmt(x.per)}</td><td class="n">${fmt(x.reg)}</td><td class="n">${x.afi120==null?'—':fmt(x.afi120)}</td><td class="n">${x.est==='Enviada al M2.2'?fmt(x.afiVal):'—'}</td><td>${x.envio}</td><td class="c">${pill(x.est)}</td><td class="c">${x.v?`<button class="ico-act" data-ver="${x.id}" aria-label="Ver la revisión">${ic('eye')}</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`
+  <div class="tbl-top"><h2 class="sec">Revisiones</h2><span class="cnt">${L.length} ${L.length===1?'revisión encontrada':'revisiones encontradas'}</span></div>
+  ${L.length?`<div class="tw"><table class="t-rev"><thead><tr><th>Revisión</th><th>Fecha de referencia de la edad</th><th>Corte de la base</th><th>Inicio</th><th>Conclusión</th><th class="n">Afiliados enviados a validación</th><th class="n">Registros enviados a validación</th><th class="n">Afiliados con 120 aportes «Validado»</th><th class="c">Estado</th><th class="c">Ver</th></tr></thead><tbody>
+  ${L.map(x=>`<tr class="${x.id===(r&&r.id)?'sel':''}"><td><b>${x.id}</b>${x.migrada?'<br><small style="color:var(--muted)">Previa al SIIP</small>':''}</td><td>${x.ref}</td><td>${x.ver}</td><td>${x.ini}</td><td>${x.fin}</td><td class="n">${fmt(x.per)}</td><td class="n">${fmt(x.reg)}</td><td class="n">${x.afi120==null?'—':fmt(x.afi120)}</td><td class="c">${pill(x.est)}</td><td class="c">${x.v?`<button class="ico-act" data-ver="${x.id}" aria-label="Ver el detalle de la revisión" title="Ver el detalle de la revisión">${ic('eye')}</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`
   :`<div class="empty">${ic('inbox')}<b>Ninguna revisión cumple el filtro</b>Cambie el estado o el año y vuelva a buscar.</div>`}
   ${r?detRev(r):''}
-  ${demo(`<button class="btn sm alt" id="sVacio" title="Caso alternativo de la HU-M2.1.2.3-002: a la fecha de referencia ninguna persona cumple 120 aportes y 65 años sin envío anterior; la revisión queda «Concluida» sin validaciones" ${enVal()||gen()?'disabled':''}>Simular revisión en la que nadie cumple las condiciones</button>`)}`}
+  `}
 function detRev(r){
   const s=r.sel?`<table class="funnel"><tbody>
     <tr><td>Personas en la base con corte al ${r.ver}</td><td class="n">${fmt(r.sel[0])}</td></tr>
@@ -575,64 +609,82 @@ function detRev(r){
   const todas=VALS.every(v=>r.v[v.k].est==='Respondida'),pend=VALS.filter(v=>r.v[v.k].est!=='Respondida');
   const acc=v=>{const x=r.v[v.k];if(r.est!=='En validación')return '—';
     if(v.tipo==='auto')return '<span class="traza" style="margin:0">Automática</span>';
-    if(v.tipo==='oficio'){if(x.est==='Respondida')return '<span class="traza" style="margin:0">Respuesta cargada</span>';
-      return x.paso===0?`<button class="btn sm pri" data-of="${v.k}">${ic('doc')}Generar oficio</button>`:`<span class="ofi">${x.oficio}</span><button class="btn sm pri" data-up="${v.k}">${ic('upload')}Cargar respuesta</button>`}
+    if(v.tipo==='oficio'){if(x.est==='Respondida')return '<span class="traza" style="margin:0">Relación de resultados cargada</span>';
+      const af=v.k==='SBS'?'<span class="traza" style="margin:0 0 5px;display:block">Afiliación al SPP consultada por interoperabilidad</span>':'';
+      return af+(x.paso===0?`<button class="btn sm pri" data-of="${v.k}">${ic('doc')}Generar oficio</button>`:`<span class="ofi">${x.oficio}</span><button class="btn sm pri" data-up="${v.k}">${ic('upload')}Cargar relación de resultados</button>`)}
     const p=x.obs.filter(o=>!o.dec).length;return p?`<button class="btn sm pri" data-id="1">${ic('eye')}Revisar (${p})</button>`:'<span class="traza" style="margin:0">Revisión terminada</span>'};
   const pie=r.est==='En validación'
    ?`<div class="card"><div class="card-b" style="display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap"><div><b>Confirmar resultado</b><div class="traza" style="margin:3px 0 0">${todas?'Las seis validaciones están «Respondida».':`Se habilita cuando las seis validaciones estén «Respondida». Faltan: ${pend.map(v=>esc(v.n)).join(', ')} (${fmt(r.reg)} registros).`}</div></div><button class="btn pri" id="bConf" ${todas?'':'disabled'}>${ic('check')}Confirmar resultado</button></div></div>`
-   :r.est==='Concluida'
-   ?`<div class="msg ok">${ic('checkc')}<div><b>Revisión concluida el ${r.fin}</b>${fmt(r.st.Validado)} registros quedaron «Validado» y ${fmt(r.st.Excluido)} «Excluido».</div></div>
-     <div class="card"><div class="card-b" style="display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap"><div><b>Enviar al proceso M2.2 - Gestión de cuentas individuales de afiliados</b><div class="traza" style="margin:3px 0 0">${fmt(r.afiVal)} afiliados con ${fmt(r.st.Validado)} registros «Validado»; ${fmt(r.afi120)} de ellos con 120 aportes «Validado» o más.</div></div><button class="btn pri" id="bM22">${ic('arrow')}Enviar al M2.2</button></div></div>`
-   :`<div class="msg ok">${ic('checkc')}<div><b>Revisión «Enviada al M2.2» el ${r.envio}</b>${fmt(r.afiVal)} afiliados con ${fmt(r.st.Validado)} registros «Validado» se enviaron al proceso M2.2 - Gestión de cuentas individuales de afiliados; ${fmt(r.st.Excluido)} registros quedaron «Excluido».</div></div>`;
+
+   :`<div class="msg ok">${ic('checkc')}<div><b>Revisión concluida el ${r.fin}</b>${fmt(r.st.Validado)} registros quedaron «Validado» y ${fmt(r.st.Excluido)} «Excluido». Los ${fmt(r.afiVal)} afiliados con registros «Validado» (${fmt(r.afi120)} con 120 aportes o más) quedan disponibles para el proceso M2.2 - Gestión de cuentas individuales de afiliados en la base compartida; no se les envía nada.</div></div>`;
   return `<section class="sec-rev" id="secRev"><div class="rh"><h2 class="sec">${r.id} · Fecha de referencia ${r.ref} · Base con corte al ${r.ver}</h2>${pill(r.est)}</div>
   <div><b>Selección</b>${s}</div>
   <div><div class="tbl-top"><b>Validaciones</b><span class="cnt">${6-pend.length} de 6 «Respondida»</span></div>
-  <div class="tw"><table><thead><tr><th>Validación</th><th>Con quién</th><th class="c">Estado</th><th class="n">Conformes</th><th class="n">No conformes</th><th>Acción</th></tr></thead><tbody>
-  ${VALS.map(v=>{const x=r.v[v.k];return `<tr><td class="wrap"><b>${esc(v.n)}</b></td><td class="wrap">${esc(v.q)}</td><td class="c">${pill(x.est)}</td><td class="n">${x.est==='Respondida'?fmt(x.ok):'—'}</td><td class="n">${x.est==='Respondida'?fmt(x.no):'—'}</td><td><div class="acts">${acc(v)}</div></td></tr>`}).join('')}</tbody></table></div></div>
+  <div class="tw"><table><thead><tr><th>Validación</th><th>Con quién</th><th class="c">Estado</th><th class="n">Conformes</th><th class="n">No conformes</th><th>No conformes por motivo</th><th>Acción</th></tr></thead><tbody>
+  ${VALS.map(v=>{const x=r.v[v.k];return `<tr><td class="wrap"><b>${esc(v.n)}</b></td><td class="wrap">${esc(v.q)}</td><td class="c">${pill(x.est)}</td><td class="n">${x.est==='Respondida'?fmt(x.ok):'—'}</td><td class="n">${x.est==='Respondida'?fmt(x.no):'—'}</td><td class="wrap" style="font-size:12.5px;min-width:230px">${x.est==='Respondida'?VERIF.filter(z=>z.v===v.k).map(z=>`${esc(z.mot)}: <b>${fmt(Math.round(x.no*z.w))}</b>`).join('<br>'):'—'}</td><td><div class="acts">${acc(v)}</div></td></tr>`}).join('')}</tbody></table></div></div>
   ${pie}</section>`}
 function bRev(){const r=S.revisiones.find(x=>x.id===S.revSel)||enVal();
-  $('#sVacio').onclick=()=>iniciar(true);$('#dEstRev').ontoggle=e=>S.verEstRev=e.target.open;
   ['rEst','rAnio'].forEach(id=>$('#'+id).onchange=e=>{S.rf[{rEst:'est',rAnio:'anio'}[id]]=e.target.value;e.target.classList.toggle('vacio',!e.target.value)});
   $('#rBus').onclick=()=>{S.rfa={...S.rf};render()};$('#rLim').onclick=()=>{S.rf={est:'',anio:''};S.rfa={...S.rf};render()};
-  document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{S.revSel=b.dataset.ver;render()});
+  document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{S.revSel=b.dataset.ver;render();const d=$('.sec-rev');if(d){d.scrollIntoView({behavior:'smooth',block:'start'});d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),1200)}});
   if(!r||!r.v)return;
   document.querySelectorAll('[data-of]').forEach(b=>b.onclick=()=>{const x=r.v[b.dataset.of];x.paso=1;x.oficio=`Oficio ${b.dataset.of==='SBS'?'1284':'1285'}-2027 en la gestión documentaria (SP01)`;toast('El oficio se generó y se envió a la gestión documentaria para su firma y remisión.');render()});
-  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,ent=k==='SBS'?'SBS':'SUNAT';modal(`Cargar respuesta de la ${ent}`,`<div class="fld"><label>Respuesta de la ${ent}</label><input class="inp" value="Respuesta al oficio ${k==='SBS'?'1284':'1285'}-2027" readonly></div><p class="traza">El SIIP registrará el resultado de cada registro de la revisión.</p>`,'Cargar',()=>{Object.assign(r.v[k],k==='SBS'?{est:'Respondida',no:2140,ok:r.reg-2140}:{est:'Respondida',no:3215,ok:r.reg-3215});toast('Respuesta cargada: la validación quedó «Respondida».');render()})});
+  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,ent=k==='SBS'?'SBS':'SUNAT';modal(`Cargar relación de resultados de la ${ent}`,`<div class="fld"><label>Relación de resultados de la ${ent}</label><input class="inp" value="Relación de resultados de la ${ent} · respuesta al oficio ${k==='SBS'?'1284':'1285'}-2027" readonly></div><p class="traza">La respuesta llegó por la gestión documentaria (SP01). El SIIP registrará el resultado de cada registro de la revisión con la información del Anexo 6${k==='SBS'?' (aporte pendiente de pago en el SPP; la afiliación ya se consultó por interoperabilidad)':''}.</p>`,'Cargar',()=>{Object.assign(r.v[k],k==='SBS'?{est:'Respondida',no:2140,ok:r.reg-2140}:{est:'Respondida',no:3215,ok:r.reg-3215});toast('Relación de resultados cargada: la validación quedó «Respondida».');render()})});
   const bi=document.querySelector('[data-id]');if(bi)bi.onclick=()=>drawerId(r);
   const bc=$('#bConf');if(bc)bc.onclick=()=>{const exc=VALS.reduce((a,v)=>a+r.v[v.k].no,0);
-    modal('Confirmar resultado de la revisión',`<div class="msg info">${ic('info')}<div>La revisión quedará «Concluida». Después, con «Enviar al M2.2», quedará «Enviada al M2.2».</div></div><table class="funnel" style="margin-top:9.5px"><tbody><tr><td>Registros que quedarán «Validado»</td><td class="n"><b>${fmt(r.reg-exc)}</b></td></tr><tr><td>Registros que quedarán «Excluido»</td><td class="n"><b>${fmt(exc)}</b></td></tr><tr><td>Afiliados con al menos un registro «Validado»</td><td class="n"><b>598</b> de ${r.per}</td></tr><tr><td>Afiliados con 120 aportes «Validado» o más</td><td class="n"><b>571</b> de ${r.per}</td></tr></tbody></table>`,'Confirmar',()=>{
+    modal('Confirmar resultado de la revisión',`<div class="msg info">${ic('info')}<div>La revisión quedará «Concluida» y sus aportes «Validado» quedarán disponibles para el proceso M2.2 en la base compartida.</div></div><table class="funnel" style="margin-top:9.5px"><tbody><tr><td>Registros que quedarán «Validado»</td><td class="n"><b>${fmt(r.reg-exc)}</b></td></tr><tr><td>Registros que quedarán «Excluido»</td><td class="n"><b>${fmt(exc)}</b></td></tr><tr><td>Afiliados con al menos un registro «Validado»</td><td class="n"><b>598</b> de ${r.per}</td></tr><tr><td>Afiliados con 120 aportes «Validado» o más</td><td class="n"><b>571</b> de ${r.per}</td></tr></tbody></table>`,'Confirmar',()=>{
       Object.assign(r,{est:'Concluida',fin:HOY,afiVal:598,afi120:571});Object.assign(r.st,{Registrado:0,Validado:r.reg-exc,Excluido:exc});
-      VALS.forEach(v=>r.mot[v.mot]+=r.v[v.k].no);
-      S.avisos.unshift({t:`${r.id} concluida`,d:`${fmt(r.reg-exc)} registros «Validado» por enviar al proceso M2.2`});
-      toast('Revisión concluida. Falta enviarla al M2.2.');render()})};
-  const bm=$('#bM22');if(bm)bm.onclick=()=>modal('Enviar al proceso M2.2',`<div class="msg info">${ic('info')}<div>El SIIP enviará al proceso M2.2 - Gestión de cuentas individuales de afiliados los registros «Validado» de la ${r.id} y registrará la fecha del envío. No se puede deshacer.</div></div><table class="funnel" style="margin-top:9.5px"><tbody><tr><td>Afiliados que se enviarán</td><td class="n"><b>${fmt(r.afiVal)}</b></td></tr><tr><td>De ellos, con 120 aportes «Validado» o más</td><td class="n">${fmt(r.afi120)}</td></tr><tr><td>Registros «Validado»</td><td class="n"><b>${fmt(r.st.Validado)}</b></td></tr></tbody></table>`,'Enviar',()=>{
-      r.envio=HOY;r.est='Enviada al M2.2';S.avisos.unshift({t:`${r.id} enviada al M2.2`,d:`${fmt(r.afiVal)} afiliados · ${fmt(r.st.Validado)} registros «Validado» · ${HOY}`});
-      toast(`Se enviaron ${fmt(r.afiVal)} afiliados al proceso M2.2.`);render()})}
+      VERIF.forEach(z=>r.mot[z.mot]+=Math.round(r.v[z.v].no*z.w));
+      S.avisos.unshift({t:`${r.id} concluida`,d:`${fmt(r.reg-exc)} registros «Validado» disponibles para el proceso M2.2`});
+      toast('Revisión concluida. Sus aportes «Validado» quedaron disponibles para el proceso M2.2.');render()})};
+}
 
 /* ---------- Historial de estados de un aporte (nuevo) ---------- */
 function histAporte(x){const ult=S.actualizaciones.filter(a=>a.est==='Terminada').slice(-1)[0],r=x.rev!=='—'?S.revisiones.find(z=>z.id===x.rev):null,h=[];
-  const rectVal=x.mot==='Rectificado'&&!!r,fin=x.est==='Validado'||x.est==='Utilizado'||(x.est==='Excluido'&&x.mot!=='Rectificado')||rectVal;
+  const rectVal=x.mot==='Rectificado'&&!!r,fin=x.est==='Validado'||x.est==='Considerado para pensión'||(x.est==='Excluido'&&x.mot!=='Rectificado')||rectVal;
   const estFin=x.est==='Excluido'&&!rectVal?'Excluido':'Validado';
   if(r&&r.migrada){
-    h.push({f:'18/11/2026',e:'Registrado',c:`Enviado a validación en la ${x.rev}`,m:'Historia migrada: envío hecho antes de la puesta en marcha del SIIP'});
-    if(fin)h.push({f:'20/12/2026',e:estFin,c:`Resultado de la ${x.rev}`,m:(estFin==='Excluido'?`Motivo: ${x.mot} · `:'Conforme en las seis validaciones · ')+'Historia migrada'});
-    h.push({f:'02/01/2027',e:fin?estFin:'Registrado',c:'Carga inicial de la base desde la BDI',m:'El SIIP conserva el estado de la historia migrada'});
+    h.push({f:'18/11/2026',e:'Registrado',c:`Enviado a validación en la ${x.rev}`,m:'Envío hecho antes de la puesta en marcha del SIIP; viene en la carga inicial',u:'Carga inicial (registro de control del área de recaudación)'});
+    if(fin)h.push({f:'20/12/2026',e:estFin,c:`Resultado de la ${x.rev}`,m:(estFin==='Excluido'?`Motivos: ${(x.mots||[x.mot]).join(', ')} · `:`${NV} de ${NV} verificaciones conformes · `)+'Viene en la carga inicial',u:'Carga inicial (registro de control del área de recaudación)'});
+    h.push({f:'02/01/2027',e:fin?estFin:'Registrado',c:'Carga inicial de la base de aportes indebidos',m:'El SIIP carga el estado y las marcas del registro de control del área',u:'SIIP · carga inicial'});
   }else{
-    h.push({f:'02/01/2027',e:'Registrado',c:'Carga inicial de la base desde la BDI',m:''});
-    if(r){h.push({f:r.ini,e:'Registrado',c:`Enviado a validación en la ${x.rev}`,m:'El estado no cambia mientras la revisión está «En validación»'});
-      if(fin&&r.fin!=='—')h.push({f:r.fin,e:estFin,c:`Confirmación del resultado de la ${x.rev}`,m:estFin==='Excluido'?`Motivo: ${x.mot}`:'Conforme en las seis validaciones'})}}
-  if(x.est==='Utilizado')h.push({f:S.uti?HOY:'20/09/2027',e:'Utilizado',c:'Aviso del proceso M2.2: aporte usado para otorgar una pensión',m:'Pensión PEN-2027-004512'});
-  if(x.mot==='Rectificado')h.push({f:ult?ult.corte:'10/12/2027',e:'Excluido',c:`Actualización de la base con corte al ${ult?ult.corte:'10/12/2027'}`,m:'Motivo: Rectificado · el empleador corrigió este aporte ante la SUNAT y pidió su devolución; ya no cuenta para la pensión'+(rectVal?'. El aporte estaba «Validado» en la '+x.rev:'')});
+    h.push({f:'02/01/2027 06:00',e:'Registrado',c:'Carga inicial de la base de aportes indebidos',m:'',u:'SIIP · carga inicial'});
+    if(r){h.push({f:r.ini,e:'Registrado',c:`Enviado a validación en la ${x.rev}`,m:'El estado no cambia mientras la revisión está «En validación»',u:'Analista de operaciones de aportes (DGP.SAG)'});
+      if(fin&&r.fin!=='—')h.push({f:r.fin,e:estFin,c:`Confirmación del resultado de la ${x.rev}`,m:estFin==='Excluido'?`Motivos: ${(x.mots||[x.mot]).join(', ')}`:`${NV} de ${NV} verificaciones conformes`,u:'Analista de operaciones de aportes (DGP.SAG)'})}}
+  if(x.est==='Considerado para pensión')h.push({f:(S.uti?HOY:'20/09/2027')+' 10:42',e:'Considerado para pensión',c:'Proceso M2.2: aporte considerado para otorgar una pensión',m:'Pensión PEN-2027-004512',u:'Usuario del proceso M2.2 (calificador de pensiones)'});
+  if(x.mot==='Rectificado')h.push({f:ult?ult.corte:'10/12/2027',e:'Excluido',c:`Actualización de la base con corte al ${ult?ult.corte:'10/12/2027'}`,m:'Motivo: Rectificado · el empleador corrigió este aporte ante la SUNAT y pidió su devolución; ya no cuenta para la pensión'+(rectVal?'. El aporte estaba «Validado» en la '+x.rev:''),u:'SIIP · actualización solicitada por el analista de operaciones de aportes'});
   return h}
-function drawerHist(x){
-  $('#drawer').innerHTML=`<div class="dh"><h3>Historial del aporte</h3><button class="ico-act" id="dx">${ic('x')}</button></div><div class="db">
-    <dl class="dl"><dt>Persona</dt><dd>DNI ${mask(x.doc)}</dd><dt>Periodo</dt><dd>${x.per}</dd><dt>Empleador</dt><dd>${x.ruc} · ${esc(x.emp)}</dd><dt>Estado actual</dt><dd>${pill(x.est)}</dd></dl>
-    <p class="sub-t">Cambios de estado</p>
-    <div class="tl">${histAporte(x).map(i=>`<div class="it"><b>${i.f}</b> · ${pill(i.e)}<div style="margin-top:5px">${esc(i.c)}</div>${i.m?`<small>${esc(i.m)}</small>`:''}</div>`).join('')}</div></div>`;
-  $('#drawer').hidden=false;$('#dx').onclick=()=>$('#drawer').hidden=true}
+/* ---------- Detalle completo del aporte (datos cargados desde la BDI) ---------- */
+const NOMB=['ROMULO JOSE','MIRIAN','INOCENCIO','DIANA ELIZABETH','RAUL POLO','CARMEN ROSA','LUIS ALBERTO','JUANA','PEDRO PABLO','ROSA MARIA'],
+  APE=['PIÑA','OCHAVANO','CALLE','CORDOVA','PALOMINO','QUISPE','MEJIA','SALVATIERRA','BUSTAMANTE','REGALADO','HUAMAN','FLORES'],
+  AFPS=['Integra','Prima','Profuturo','Habitat'],ORIG=['Primer empleo','Traslado desde el SNP'];
+function datosAporte(x){let h=0;for(const c of String(x.doc)+x.per)h=(h*31+c.charCodeAt(0))>>>0;const r=n=>{h=(h*1103515245+12345)>>>0;return h%n};
+  const p2=n=>String(n).padStart(2,'0'),[mm,yy]=x.per.split('/').map(Number),ni=r(NOMB.length),nom=NOMB[ni],fem=[1,3,5,7,9].includes(ni),
+    ap=APE[r(APE.length)],am=APE[r(APE.length)],an=1955+r(30),fn=`${p2(1+r(28))}/${p2(1+r(12))}/${an}`,
+    yi=Math.max(1993,Math.min(yy-1-r(4),yy-1)),mi=1+r(12),rem=(930+r(4000)+r(100)/100),pm=mm===12?1:mm+1,py=mm===12?yy+1:yy,cusp=`${100000+r(899999)}${nom[0]}${ap[0]}${am[0]}${'AEIOU'[r(5)]}${r(10)}`;
+  const tipo=tdoc(x.doc),nomCompleto=`${ap} ${am} ${nom}`;
+  return [
+   {t:'Datos de la persona en la ONP',d:[['Tipo de documento',tipo],['Número del documento',x.doc],['Apellidos y nombres',nomCompleto],['Fecha de nacimiento',fn],['Tipo de afiliado','Obligatorio'],['Situación del trabajador',r(4)===0?'Baja':'Activo']]},
+   {t:'Datos de la persona en la SBS',d:[['Tipo de documento',tipo],['Número del documento',x.doc],['Apellidos y nombres',nomCompleto],['Fecha de nacimiento',fn],['Sexo',fem?'Femenino':'Masculino']]},
+   {t:'Afiliación al SPP (según la SBS)',d:[['Administradora de fondos actual',AFPS[r(4)]],['CUSPP',cusp],['Fecha de ingreso al SPP',`${p2(1+r(28))}/${p2(mi)}/${yi}`],['Fecha de devengue',`${p2(mi)}/${yi}`],['Situación de la afiliación','Afiliado activo'],['Origen de la afiliación',ORIG[r(2)]]]},
+   {t:'Aporte declarado al SNP',d:[['Periodo',x.per],['Remuneración asegurable','S/ '+rem.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2})],['Monto del aporte','S/ '+(rem*0.13).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2})],['Tributo','053100 · ONP – Sistema Nacional de Pensiones'],['Formulario','0601 · PDT PLAME'],['Número de orden',String(400000000+r(399999999))],['Fecha de presentación del formulario',`${p2(10+r(10))}/${p2(pm)}/${py}`],['Estado del aporte declarado','Generó cuenta individual'],['Fuente','SUNAT']]},
+   {t:'Empleador',d:[['Tipo de documento','RUC'],['Número del documento',x.ruc],['Razón social',x.emp]]}]}
+function drawerHist(x,tab){tab=tab||'datos';
+  const cab=`<dl class="dl"><dt>Persona</dt><dd>${tdoc(x.doc)} ${mask(x.doc)}</dd><dt>Periodo</dt><dd>${x.per}</dd><dt>Empleador</dt><dd>${x.ruc} · ${esc(x.emp)}</dd><dt>Estado actual</dt><dd>${pill(x.est)}</dd></dl>`;
+  const datos=`<div class="traza" style="margin:0">Datos del aporte tal como el SIIP los tomó de la BDI. Son de consulta: no se modifican en este subproceso.</div>
+    ${datosAporte(x).map(g=>`<div class="grp"><p class="sub-t">${g.t}</p><dl class="dl">${g.d.map(([k,v])=>`<dt>${k}</dt><dd${k==='Número de orden'?' class="nomask"':''}>${v?esc(String(v)):'—'}</dd>`).join('')}</dl></div>`).join('')}`;
+  const hist=`<p class="sub-t">Cambios de estado</p>
+    <div class="tl">${histAporte(x).map(i=>`<div class="it"><b>${i.f}</b> · ${pill(i.e)}<div style="margin-top:5px">${esc(i.c)}</div>${i.m?`<small>${esc(i.m)}</small>`:''}${i.u?`<small>Registró: ${esc(i.u)}</small>`:''}</div>`).join('')}</div>
+    ${x.ver?`<p class="sub-t">Resultado de las verificaciones · ${x.rev} · ${x.ver.filter(v=>v==='Conforme').length} de ${NV} conformes</p>
+    <table><thead><tr><th>Verificación</th><th class="c">Por</th><th class="c">Resultado</th></tr></thead><tbody>${VERIF.map((v,j)=>`<tr><td class="wrap" style="min-width:0;font-size:13px">${esc(v.n)}<br><small style="color:var(--muted)">${esc(VALS.find(z=>z.k===v.v).q)}</small></td><td class="c" style="font-size:12px">${v.niv}</td><td class="c">${pill(x.ver[j])}</td></tr>`).join('')}</tbody></table>`:''}`;
+  $('#drawer').innerHTML=`<div class="dh"><h3>Detalle del aporte</h3><button class="ico-act" id="dx" aria-label="Cerrar">${ic('x')}</button></div><div class="db">${cab}
+    <div class="dtabs" role="tablist"><button role="tab" data-dt="datos" class="${tab==='datos'?'on':''}">Datos del aporte</button><button role="tab" data-dt="hist" class="${tab==='hist'?'on':''}">Historial</button></div>
+    ${tab==='datos'?datos:hist}</div>`;
+  $('#drawer').classList.add('ancho');$('#drawer').hidden=false;$('#dx').onclick=()=>{$('#drawer').hidden=true;$('#drawer').classList.remove('ancho')};
+  document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>drawerHist(x,b.dataset.dt))}
 
 function drawerId(r){const x=r.v.ID;
-  const draw=()=>{$('#drawer').innerHTML=`<div class="dh"><h3>Identidad · casos en revisión</h3><button class="ico-act" id="dx">${ic('x')}</button></div><div class="db">
+  const draw=()=>{$('#drawer').classList.remove('ancho');$('#drawer').innerHTML=`<div class="dh"><h3>Identidad · casos en revisión</h3><button class="ico-act" id="dx">${ic('x')}</button></div><div class="db">
     <div class="traza" style="margin:0">Resultado 2: un apellido distinto. Resultado 3: el nombre o un apellido distinto. Registre su conformidad o déjelo no conforme.</div>
     ${x.obs.map((o,i)=>`<div class="obs"><div><b>DNI ${mask(o.d)}</b> · resultado ${o.res}</div><dl class="dl"><dt>Nombre en la base</dt><dd>${esc(o.s)}</dd><dt>Nombre en el RENIEC</dt><dd>${esc(o.r)}</dd></dl>
     ${o.dec?pill(o.dec):`<div class="acts"><button class="btn sm pri" data-dec="${i}" data-v="Conforme">${ic('check')}Conforme</button><button class="btn sm" data-dec="${i}" data-v="No conforme">${ic('x')}No conforme</button></div>`}</div>`).join('')}</div>`;
